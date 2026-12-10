@@ -58,24 +58,46 @@ Concrete practices applied in **this** repository (with paths). For the fuller c
 
 ## Quick start
 
+**Prerequisites:** Node.js **20+** (22/24 also fine) and npm 10+.
+
 ```bash
+git clone https://origin.cursor.com/git/ahmed-taher/Ecommerce-Nexa-Store-Nuxt.git
+cd Ecommerce-Nexa-Store-Nuxt
 npm install
-copy .env.example .env   # set NUXT_SESSION_PASSWORD (≥ 32 chars)
+copy .env.example .env   # Windows — or: cp .env.example .env
+# Edit .env and set NUXT_SESSION_PASSWORD to a random string ≥ 32 characters
 npm run db:seed
 npm run dev
 ```
 
-App: [http://localhost:3000](http://localhost:3000)
+Then open:
 
-### Seed credentials (local development only)
+- English (default): [http://localhost:3000](http://localhost:3000)
+- Arabic (RTL): [http://localhost:3000/ar](http://localhost:3000/ar)
 
-These accounts are created by `npm run db:seed` for **local demos and tests**. Do not reuse them in production. Rotate `NUXT_SESSION_PASSWORD` in every real environment.
+## Admin dashboard access
 
-| Role | Email | Password |
-| --- | --- | --- |
-| Super Admin | `superadmin@nexa.local` | `SuperAdmin123!` |
-| Admin | `admin@nexa.local` | `Admin123!` |
-| Customer | `customer@nexa.local` | `Customer123!` |
+These accounts come from `scripts/seed.ts` / `npm run db:seed`. They are for **local development and demos only** — never reuse them in a public deployment. Rotate `NUXT_SESSION_PASSWORD` in every real environment.
+
+### Seed credentials
+
+| Role | Email | Password | Dashboard |
+| --- | --- | --- | --- |
+| Super Admin | `superadmin@nexa.local` | `SuperAdmin123!` | [/admin](http://localhost:3000/admin) · [/ar/admin](http://localhost:3000/ar/admin) |
+| Admin | `admin@nexa.local` | `Admin123!` | same |
+| Customer (storefront demo) | `customer@nexa.local` | `Customer123!` | account area only (no admin) |
+
+**Demo coupon (checkout):** `WELCOME10` (10% off, min subtotal $50).
+
+### How to log in to the admin dashboard
+
+1. Start the app (`npm run db:seed` once, then `npm run dev`).
+2. Open [http://localhost:3000/login](http://localhost:3000/login) (or `/ar/login` for Arabic).
+3. Sign in with `superadmin@nexa.local` / `SuperAdmin123!` or `admin@nexa.local` / `Admin123!`.
+4. Go to [http://localhost:3000/admin](http://localhost:3000/admin) (or `/ar/admin`), or open the account menu and use the **Admin** link when signed in as an admin role.
+5. You should land on the admin overview (products, orders, inventory, etc.).
+
+Customers use the same `/login` flow, then `/account` — they receive **403** on `/admin` and admin APIs.
 
 ## Scripts
 
