@@ -20,8 +20,14 @@ export default defineNuxtConfig({
     'nuxt-auth-utils'
   ],
   css: ['~/assets/css/main.css'],
+  components: [
+    {
+      path: '~/components',
+      pathPrefix: false
+    }
+  ],
   imports: {
-    dirs: ['services']
+    dirs: ['services', 'composables', 'utils', 'stores']
   },
   typescript: {
     strict: true,

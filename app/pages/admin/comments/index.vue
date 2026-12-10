@@ -1,0 +1,43 @@
+<script setup lang="ts">
+definePageMeta({ layout: 'admin', middleware: ['admin'] })
+const { t } = useI18n()
+const adminService = useAdminService()
+const items = ref<Array<Record<string, unknown>>>([])
+const loading = ref(true)
+
+async function load() {
+  loading.value = true
+  try {
+    const res = await adminService.comments({ pageSize: 50 })
+    items.value = res.data || []
+  } finally {
+    loading.value = false
+  }
+}
+
+async function moderate(id: string, status: string) {
+  await adminService.moderateComment(id, status)
+  await load()
+}
+
+onMounted(load)
+</script>
+
+<template>
+  <div>
+    <h1 class="mb-6 font-display text-3xl">{{ t('admin.comments') }}</h1>
+    <AdminTable
+      :loading="loading"
+      :columns="[
+        { key: 'body', label: 'Body' },
+        { key: 'status', label: t('admin.status') }
+      ]"
+      :rows="items"
+    >
+      <template #actions="{ row }">
+        <button type="button" class="me-2 text-xs text-tan underline" @click="moderate(String(row.id), 'approved')">{{ t('admin.approve') }}</button>
+        <button type="button" class="text-xs text-red-300 underline" @click="moderate(String(row.id), 'rejected')">{{ t('admin.reject') }}</button>
+      </template>
+    </AdminTable>
+  </div>
+</template>

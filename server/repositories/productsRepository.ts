@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, like, lte, or, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gte, like, lte, ne, or, sql } from 'drizzle-orm'
 import { useDb } from '../database/client'
 import {
   productImages,
@@ -36,6 +36,19 @@ function sortClause(sort: ProductListQuery['sort']) {
 }
 
 export const productsRepository = {
+  async related(productId: string, categoryId: string, limit = 4): Promise<ProductWithRelations[]> {
+    const db = useDb()
+    return db.query.products.findMany({
+      where: and(eq(products.isActive, true), eq(products.categoryId, categoryId), ne(products.id, productId)),
+      orderBy: [desc(products.averageRating)],
+      limit,
+      with: {
+        images: { orderBy: [asc(productImages.sortOrder)] },
+        variants: true
+      }
+    })
+  },
+
   async list(query: ProductListQuery): Promise<Paginated<ProductWithRelations>> {
     const db = useDb()
     const { page, pageSize, offset, limit } = normalizePagination(query)

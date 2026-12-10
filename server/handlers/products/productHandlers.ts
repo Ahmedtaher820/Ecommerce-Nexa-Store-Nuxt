@@ -37,6 +37,11 @@ export async function updateProductHandler(event: H3Event) {
   return ok(product)
 }
 
+export async function getRelatedProductsHandler(event: H3Event) {
+  const { slug } = parseParams(event, slugParamSchema)
+  return ok(await productsService.related(slug))
+}
+
 export async function deleteProductHandler(event: H3Event) {
   await requireAdminUser(event)
   const { id } = parseParams(event, idParamSchema)

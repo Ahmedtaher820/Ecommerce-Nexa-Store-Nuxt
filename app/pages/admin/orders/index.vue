@@ -1,0 +1,51 @@
+<script setup lang="ts">
+definePageMeta({ layout: 'admin', middleware: ['admin'] })
+const { t } = useI18n()
+const adminService = useAdminService()
+const items = ref<Array<Record<string, unknown>>>([])
+const loading = ref(true)
+
+async function load() {
+  loading.value = true
+  try {
+    const res = await adminService.orders({ pageSize: 50 })
+    items.value = res.data || []
+  } finally {
+    loading.value = false
+  }
+}
+
+async function setStatus(id: string, status: string) {
+  await adminService.updateOrderStatus(id, status)
+  await load()
+}
+
+onMounted(load)
+</script>
+
+<template>
+  <div>
+    <h1 class="mb-6 font-display text-3xl">{{ t('admin.orders') }}</h1>
+    <AdminTable
+      :loading="loading"
+      :columns="[
+        { key: 'orderNumber', label: 'Order' },
+        { key: 'status', label: t('admin.status') },
+        { key: 'paymentStatus', label: 'Payment' },
+        { key: 'grandTotal', label: t('cart.total') }
+      ]"
+      :rows="items"
+    >
+      <template #cell-grandTotal="{ row }"><FormattedCurrency :amount="Number(row.grandTotal || 0)" /></template>
+      <template #actions="{ row }">
+        <select
+          class="rounded-sm border border-admin-border bg-transparent px-2 py-1 text-xs"
+          :value="String(row.status)"
+          @change="setStatus(String(row.id), ($event.target as HTMLSelectElement).value)"
+        >
+          <option v-for="status in ['pending','paid','processing','shipped','delivered','cancelled']" :key="status" :value="status">{{ status }}</option>
+        </select>
+      </template>
+    </AdminTable>
+  </div>
+</template>

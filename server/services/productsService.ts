@@ -48,6 +48,12 @@ export const productsService = {
     return updated
   },
 
+  async related(slug: string) {
+    const product = await productsRepository.findBySlug(slug)
+    if (!product || !product.isActive) throw notFound('Product not found')
+    return productsRepository.related(product.id, product.categoryId, 4)
+  },
+
   async remove(id: string) {
     const ok = await productsRepository.remove(id)
     if (!ok) throw notFound('Product not found')

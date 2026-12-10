@@ -1,8 +1,15 @@
 import { useAuthStore } from '~/stores/AuthStore'
+import type { AuthUser } from '~/interfaces/auth'
 
 export default defineNuxtRouteMiddleware(() => {
   const authStore = useAuthStore()
-  if (!authStore.isLoggedIn) {
+  const { loggedIn, user } = useUserSession()
+
+  if (!authStore.isLoggedIn && loggedIn.value && user.value) {
+    authStore.setUser(user.value as AuthUser)
+  }
+
+  if (!authStore.isLoggedIn && !loggedIn.value) {
     return navigateTo('/login')
   }
 })

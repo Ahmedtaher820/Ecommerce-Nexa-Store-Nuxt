@@ -1,36 +1,264 @@
 <script setup lang="ts">
+import type { ProductCardData, ProductDetails, ProductVariant } from '~/interfaces/product'
+
 /***************************************
  **** Section Variables Declaration ****
  **************************************/
 //#region Variables
+const { t } = useI18n()
 const route = useRoute()
-const { locale } = useI18n()
-const slug = computed(() => String(route.params.slug))
-const { data, pending, error } = await useFetch(() => `/api/products/${slug.value}`)
+const localePath = useLocalePath()
+const { text } = useLocalized()
+const productService = useProductService()
+const cartService = useCartService()
+const accountService = useAccountService()
+const authStore = useAuthStore()
+const cartStore = useCartStore()
+const loading = ref(true)
+const product = ref<ProductDetails | null>(null)
+const related = ref<ProductCardData[]>([])
+const reviews = ref<Array<Record<string, unknown>>>([])
+const selectedVariant = ref<ProductVariant | null>(null)
+const quantity = ref(1)
+const tab = ref<'description' | 'reviews' | 'shipping'>('description')
+const reviewForm = reactive({ rating: 5, title: '', body: '' })
+const message = ref('')
+const errorMessage = ref('')
+const adding = ref(false)
 //#endregion
 
 /***************************************
  **** Section Computed Variables  ******
  **************************************/
 //#region Computed
-const product = computed(() => (data.value as { data?: Record<string, unknown> } | null)?.data)
+const name = computed(() =>
+  product.value ? text(product.value as unknown as Record<string, unknown>, 'name') : ''
+)
+const description = computed(() =>
+  product.value ? text(product.value as unknown as Record<string, unknown>, 'description') : ''
+)
+const colors = computed(() => {
+  const variants = product.value?.variants || []
+  const map = new Map<string, ProductVariant>()
+  for (const variant of variants) {
+    const key = variant.colorEn || variant.id
+    if (!map.has(key)) map.set(key, variant)
+  }
+  return [...map.values()]
+})
+const price = computed(() => selectedVariant.value?.priceOverride || product.value?.price || 0)
+//#endregion
+
+/***************************************
+ **** Section Functions Declaration ****
+ **************************************/
+//#region Functions
+async function load() {
+  loading.value = true
+  errorMessage.value = ''
+  try {
+    const slug = String(route.params.slug)
+    const [productRes, relatedRes] = await Promise.all([
+      productService.bySlug(slug),
+      productService.related(slug)
+    ])
+    product.value = productRes.data
+    related.value = relatedRes.data || []
+    selectedVariant.value = product.value?.variants?.[0] || null
+    if (product.value?.id) {
+      const reviewRes = await accountService.reviews({ productId: product.value.id, status: 'approved' })
+      reviews.value = reviewRes.data || []
+    }
+  } catch (error: unknown) {
+    errorMessage.value = error instanceof Error ? error.message : t('errors.generic')
+  } finally {
+    loading.value = false
+  }
+}
+
+async function addToCart() {
+  if (!authStore.isLoggedIn) {
+    await navigateTo(localePath('/login'))
+    return
+  }
+  if (!product.value) return
+  adding.value = true
+  message.value = ''
+  try {
+    const res = await cartService.add({
+      productId: product.value.id,
+      variantId: selectedVariant.value?.id,
+      quantity: quantity.value
+    })
+    cartStore.setItems(
+      (res.data.items || []).map((item) => ({
+        id: item.id,
+        productId: item.productId || item.product?.id || '',
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        name: item.product ? text(item.product as unknown as Record<string, unknown>, 'name') : ''
+      }))
+    )
+    message.value = t('shop.addToCart')
+  } catch (error: unknown) {
+    errorMessage.value = error instanceof Error ? error.message : t('errors.generic')
+  } finally {
+    adding.value = false
+  }
+}
+
+async function toggleWishlist() {
+  if (!authStore.isLoggedIn || !product.value) {
+    await navigateTo(localePath('/login'))
+    return
+  }
+  await accountService.addWishlist(product.value.id)
+  message.value = t('shop.addToWishlist')
+}
+
+async function submitReview() {
+  if (!product.value) return
+  try {
+    await accountService.createReview({
+      productId: product.value.id,
+      rating: reviewForm.rating,
+      title: reviewForm.title || undefined,
+      body: reviewForm.body
+    })
+    message.value = t('shop.writeReview')
+    reviewForm.body = ''
+    reviewForm.title = ''
+    const reviewRes = await accountService.reviews({ productId: product.value.id, status: 'approved' })
+    reviews.value = reviewRes.data || []
+  } catch (error: unknown) {
+    errorMessage.value = error instanceof Error ? error.message : t('errors.generic')
+  }
+}
+//#endregion
+
+/***************************************
+ **** Section Lifecycle Hooks  *********
+ **************************************/
+//#region Lifecycle Hooks
+watch(
+  () => route.params.slug,
+  () => {
+    void load()
+  },
+  { immediate: true }
+)
 //#endregion
 </script>
 
 <template>
-  <section class="mx-auto max-w-6xl px-4 py-12">
-    <p v-if="pending">Loading…</p>
-    <p v-else-if="error || !product">Product not found</p>
-    <div v-else class="grid gap-10 md:grid-cols-2">
-      <div class="aspect-square bg-sand-100" />
+  <section class="mx-auto max-w-6xl px-4 py-10">
+    <div v-if="loading" class="grid gap-8 md:grid-cols-2">
+      <AppSkeleton class-name="aspect-[4/5]" />
+      <div class="space-y-4">
+        <AppSkeleton class-name="h-10 w-2/3" />
+        <AppSkeleton class-name="h-6 w-1/3" />
+        <AppSkeleton class-name="h-24" />
+      </div>
+    </div>
+    <div v-else-if="product" class="grid gap-10 lg:grid-cols-2">
+      <ProductGallery :images="product.images || []" :alt="name" />
       <div>
-        <h1 class="heading-display text-4xl">
-          {{ locale === 'ar' ? product.nameAr : product.nameEn }}
-        </h1>
-        <p class="mt-4 text-2xl">${{ product.price }}</p>
-        <p class="mt-6 text-charcoal/70">
-          {{ locale === 'ar' ? product.descriptionAr : product.descriptionEn }}
+        <p class="text-xs uppercase tracking-widest text-charcoal/50">
+          <NuxtLink :to="localePath('/')">{{ t('nav.home') }}</NuxtLink>
+          /
+          <NuxtLink :to="localePath('/shop')">{{ t('nav.shop') }}</NuxtLink>
         </p>
+        <h1 class="heading-display mt-3 text-4xl md:text-5xl">{{ name }}</h1>
+        <AppRating class="mt-3" :value="product.averageRating" :count="product.reviewCount" show-value />
+        <div class="mt-4 flex items-center gap-3">
+          <p class="text-2xl font-medium"><FormattedCurrency :amount="price" /></p>
+          <span v-if="product.compareAtPrice" class="text-charcoal/40 line-through">
+            <FormattedCurrency :amount="product.compareAtPrice" />
+          </span>
+          <AppBadge v-if="product.compareAtPrice">24% {{ t('common.off') }}</AppBadge>
+        </div>
+        <p class="mt-5 text-sm leading-relaxed text-charcoal/75">{{ description }}</p>
+
+        <div v-if="colors.length" class="mt-6">
+          <p class="mb-2 text-sm font-medium">{{ t('shop.color') }}</p>
+          <div class="flex flex-wrap gap-2">
+            <button
+              v-for="variant in colors"
+              :key="variant.id"
+              type="button"
+              class="h-8 w-8 rounded-full border-2"
+              :class="selectedVariant?.id === variant.id ? 'border-charcoal' : 'border-sand-200'"
+              :style="{ backgroundColor: variant.colorHex || '#d6cbbe' }"
+              :aria-label="text(variant as unknown as Record<string, unknown>, 'color') || variant.sku"
+              @click="selectedVariant = variant"
+            />
+          </div>
+        </div>
+
+        <div class="mt-6">
+          <p class="mb-2 text-sm font-medium">{{ t('shop.quantity') }}</p>
+          <div class="inline-flex items-center border border-sand-200">
+            <button type="button" class="px-3 py-2" @click="quantity = Math.max(1, quantity - 1)">−</button>
+            <span class="min-w-10 text-center">{{ quantity }}</span>
+            <button type="button" class="px-3 py-2" @click="quantity += 1">+</button>
+          </div>
+        </div>
+
+        <p v-if="message" class="mt-4 text-sm text-emerald-700">{{ message }}</p>
+        <p v-if="errorMessage" class="mt-4 text-sm text-red-600">{{ errorMessage }}</p>
+
+        <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+          <AppButton :loading="adding" @click="addToCart">{{ t('shop.addToCart') }}</AppButton>
+          <AppButton variant="secondary" @click="toggleWishlist">{{ t('shop.addToWishlist') }}</AppButton>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="product" class="mt-14">
+      <div class="flex gap-6 border-b border-sand-200 text-sm">
+        <button type="button" :class="tab === 'description' ? 'border-b-2 border-charcoal pb-3' : 'pb-3 text-charcoal/50'" @click="tab = 'description'">
+          {{ t('shop.description') }}
+        </button>
+        <button type="button" :class="tab === 'reviews' ? 'border-b-2 border-charcoal pb-3' : 'pb-3 text-charcoal/50'" @click="tab = 'reviews'">
+          {{ t('shop.reviews') }} ({{ reviews.length }})
+        </button>
+        <button type="button" :class="tab === 'shipping' ? 'border-b-2 border-charcoal pb-3' : 'pb-3 text-charcoal/50'" @click="tab = 'shipping'">
+          {{ t('shop.shipping') }}
+        </button>
+      </div>
+      <div class="py-8 text-sm leading-relaxed text-charcoal/80">
+        <p v-if="tab === 'description'">{{ description }}</p>
+        <div v-else-if="tab === 'shipping'">{{ t('shop.shippingBody') }}</div>
+        <div v-else class="space-y-6">
+          <AppEmptyState v-if="!reviews.length" :title="t('shop.noReviews')" />
+          <article v-for="review in reviews" :key="String(review.id)" class="border-b border-sand-200 pb-4">
+            <div class="flex items-center gap-3">
+              <AppRating :value="Number(review.rating || 0)" />
+              <AppBadge v-if="review.isVerifiedPurchase" tone="success">{{ t('shop.verifiedPurchase') }}</AppBadge>
+            </div>
+            <p class="mt-2 font-medium">{{ review.title }}</p>
+            <p class="mt-1">{{ review.body }}</p>
+          </article>
+          <form v-if="authStore.isLoggedIn" class="max-w-lg space-y-3" @submit.prevent="submitReview">
+            <h3 class="font-display text-2xl">{{ t('shop.writeReview') }}</h3>
+            <AppInput v-model="reviewForm.title" :label="'Title'" />
+            <AppInput v-model="reviewForm.body" :label="'Review'" />
+            <AppSelect
+              :model-value="reviewForm.rating"
+              :label="'Rating'"
+              :options="[5,4,3,2,1].map((n) => ({ label: String(n), value: n }))"
+              @update:model-value="reviewForm.rating = Number($event)"
+            />
+            <AppButton type="submit">{{ t('shop.writeReview') }}</AppButton>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="related.length" class="mt-10">
+      <h2 class="heading-display mb-6 text-3xl">{{ t('shop.related') }}</h2>
+      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <ProductCard v-for="item in related" :key="item.id" :product="item" />
       </div>
     </div>
   </section>
