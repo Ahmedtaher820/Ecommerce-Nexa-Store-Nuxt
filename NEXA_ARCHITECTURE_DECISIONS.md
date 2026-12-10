@@ -31,7 +31,17 @@ Living log of decisions and intentional deviations from Sumaya369 / earlier prop
 - Server lives at repo-root `server/` with explicit `serverDir` because `srcDir: 'app'` would otherwise ignore it.
 - Tests are first-class (Vitest) — Sumaya had none.
 
+## Testing / QA (M9)
+
+| Decision | Choice | Why |
+| --- | --- | --- |
+| Unit + API tests | Vitest against ephemeral SQLite files | Exercises real services/repos without mocking the ORM away |
+| E2E | Playwright Chromium only | Spec lists 16 workflows; Chromium-only keeps disk cost down (`PLAYWRIGHT_BROWSERS_PATH` on `A:`) |
+| Performance claims | Measure-only | Spec forbids claiming scores without measurement; no fabricated Lighthouse numbers |
+| SEO delivery | Nitro routes for robots/sitemap + `useSeoMeta` / JSON-LD | Works with SSR without extra modules |
+
 ## Status notes
 
 - Spec v2 milestone numbering supersedes the first brief’s M4–M11 labels.
-- UI checkpoint `e8e50f0` landed before M2 schema expansion; docs retrofit is ongoing.
+- M1–M10 delivered locally on branch `cursor/milestones-8-11-ui-4e1c` (no remote push by agent).
+- See `docs/IMPLEMENTED_VS_PLANNED.md` for honest gaps vs Definition of Done.

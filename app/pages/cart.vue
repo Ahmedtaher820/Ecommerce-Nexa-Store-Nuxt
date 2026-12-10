@@ -113,9 +113,9 @@ onMounted(() => {
             <FormattedCurrency :amount="item.unitPrice" />
           </div>
           <div class="flex items-center gap-3">
-            <button type="button" class="border border-sand-200 px-2" @click="updateQty(item.id, item.quantity - 1)">−</button>
-            <span>{{ item.quantity }}</span>
-            <button type="button" class="border border-sand-200 px-2" @click="updateQty(item.id, item.quantity + 1)">+</button>
+            <button type="button" class="border border-sand-200 px-2" data-testid="cart-qty-dec" @click="updateQty(item.id, item.quantity - 1)">−</button>
+            <span data-testid="cart-qty">{{ item.quantity }}</span>
+            <button type="button" class="border border-sand-200 px-2" data-testid="cart-qty-inc" @click="updateQty(item.id, item.quantity + 1)">+</button>
             <button type="button" class="text-xs underline" @click="removeItem(item.id)">{{ t('cart.remove') }}</button>
           </div>
         </article>

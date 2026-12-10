@@ -8,6 +8,9 @@
  **************************************/
 //#region Variables
 const { locale, locales } = useI18n()
+const switchLocalePath = useSwitchLocalePath()
+const config = useRuntimeConfig()
+const siteUrl = computed(() => String(config.public.siteUrl || 'http://localhost:3000').replace(/\/$/, ''))
 const headLocale = computed(() => {
   const current = locales.value.find((l) => l.code === locale.value)
   return {
@@ -17,12 +20,29 @@ const headLocale = computed(() => {
 })
 //#endregion
 
-useHead({
+useHead(() => ({
   htmlAttrs: {
-    lang: () => headLocale.value.lang,
-    dir: () => headLocale.value.dir
-  }
-})
+    lang: headLocale.value.lang,
+    dir: headLocale.value.dir
+  },
+  link: [
+    {
+      rel: 'alternate',
+      hreflang: 'en',
+      href: `${siteUrl.value}${switchLocalePath('en') || '/'}`
+    },
+    {
+      rel: 'alternate',
+      hreflang: 'ar',
+      href: `${siteUrl.value}${switchLocalePath('ar')}`
+    },
+    {
+      rel: 'alternate',
+      hreflang: 'x-default',
+      href: `${siteUrl.value}${switchLocalePath('en') || '/'}`
+    }
+  ]
+}))
 </script>
 
 <template>

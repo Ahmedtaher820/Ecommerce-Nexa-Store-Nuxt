@@ -45,7 +45,7 @@ export default function useProductService() {
    * @returns {Promise<ApiSuccess<ProductCardData[]>>}
    */
   function related(slug: string) {
-    return API<ApiSuccess<ProductCardData[]>>(`${contextPath}/${slug}/related`)
+    return API<ApiSuccess<ProductCardData[]>>(`${contextPath}/related/${slug}`)
   }
 
   /**

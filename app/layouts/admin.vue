@@ -35,6 +35,13 @@ function go(to: string) {
   mobileOpen.value = false
   return navigateTo(localePath(to))
 }
+
+useSeoMeta({
+  robots: 'noindex, nofollow'
+})
+useHead({
+  meta: [{ name: 'robots', content: 'noindex, nofollow' }]
+})
 </script>
 
 <template>

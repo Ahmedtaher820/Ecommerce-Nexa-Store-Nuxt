@@ -1,0 +1,128 @@
+[
+  {
+    "file": "desktop/landing-1440.png",
+    "viewport": "1440x900",
+    "browser": "chromium/chrome",
+    "scenario": "desktop",
+    "page": "landing"
+  },
+  {
+    "file": "desktop/shop-1440.png",
+    "viewport": "1440x900",
+    "browser": "chromium/chrome",
+    "scenario": "desktop",
+    "page": "shop"
+  },
+  {
+    "file": "desktop/login-1440.png",
+    "viewport": "1440x900",
+    "browser": "chromium/chrome",
+    "scenario": "desktop",
+    "page": "login"
+  },
+  {
+    "file": "desktop/admin-dashboard-1440.png",
+    "viewport": "1440x900",
+    "browser": "chromium/chrome",
+    "scenario": "desktop",
+    "page": "admin-dashboard"
+  },
+  {
+    "file": "desktop/admin-inventory-1440.png",
+    "viewport": "1440x900",
+    "browser": "chromium/chrome",
+    "scenario": "desktop",
+    "page": "admin-inventory"
+  },
+  {
+    "file": "desktop/admin-products-1440.png",
+    "viewport": "1440x900",
+    "browser": "chromium/chrome",
+    "scenario": "desktop",
+    "page": "admin-products"
+  },
+  {
+    "file": "mobile/landing-390.png",
+    "viewport": "390x844",
+    "browser": "chromium/chrome",
+    "scenario": "mobile",
+    "page": "landing"
+  },
+  {
+    "file": "mobile/shop-390.png",
+    "viewport": "390x844",
+    "browser": "chromium/chrome",
+    "scenario": "mobile",
+    "page": "shop"
+  },
+  {
+    "file": "mobile/admin-dashboard-390.png",
+    "viewport": "390x844",
+    "browser": "chromium/chrome",
+    "scenario": "mobile",
+    "page": "admin-dashboard"
+  },
+  {
+    "file": "mobile/admin-inventory-390.png",
+    "viewport": "390x844",
+    "browser": "chromium/chrome",
+    "scenario": "mobile",
+    "page": "admin-inventory"
+  },
+  {
+    "file": "mobile/landing-375.png",
+    "viewport": "375x812",
+    "browser": "chromium/chrome",
+    "scenario": "viewport-matrix",
+    "page": "landing"
+  },
+  {
+    "file": "mobile/landing-768.png",
+    "viewport": "768x1024",
+    "browser": "chromium/chrome",
+    "scenario": "viewport-matrix",
+    "page": "landing"
+  },
+  {
+    "file": "desktop/landing-1366.png",
+    "viewport": "1366x768",
+    "browser": "chromium/chrome",
+    "scenario": "viewport-matrix",
+    "page": "landing"
+  },
+  {
+    "file": "desktop/landing-1920.png",
+    "viewport": "1920x1080",
+    "browser": "chromium/chrome",
+    "scenario": "viewport-matrix",
+    "page": "landing"
+  },
+  {
+    "file": "rtl/landing-ar-1440.png",
+    "viewport": "1440x900",
+    "browser": "chromium/chrome",
+    "scenario": "rtl-ar",
+    "page": "landing-ar"
+  },
+  {
+    "file": "rtl/shop-ar-1440.png",
+    "viewport": "1440x900",
+    "browser": "chromium/chrome",
+    "scenario": "rtl-ar",
+    "page": "shop-ar"
+  },
+  {
+    "file": "rtl/admin-ar-1440.png",
+    "viewport": "1440x900",
+    "browser": "chromium/chrome",
+    "scenario": "rtl-ar",
+    "page": "admin-ar"
+  },
+  {
+    "file": "rtl/landing-ar-390.png",
+    "viewport": "390x844",
+    "browser": "chromium/chrome",
+    "scenario": "rtl-ar",
+    "page": "landing-ar-mobile"
+  }
+]

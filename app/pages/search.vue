@@ -70,6 +70,20 @@ watch(
     q.value = String(value || '')
   }
 )
+
+const config = useRuntimeConfig()
+const siteUrl = computed(() => String(config.public.siteUrl || 'http://localhost:3000').replace(/\/$/, ''))
+const searchPath = computed(() => localePath('/search'))
+useSeoMeta({
+  title: () => `${t('nav.search')} | Nexa Store`,
+  description: () => t('footer.tagline'),
+  ogTitle: () => t('nav.search'),
+  ogUrl: () => `${siteUrl.value}${searchPath.value}`,
+  robots: () => (q.value ? 'noindex,follow' : 'index,follow')
+})
+useHead(() => ({
+  link: [{ rel: 'canonical', href: `${siteUrl.value}${searchPath.value}` }]
+}))
 </script>
 
 <template>

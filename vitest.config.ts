@@ -5,8 +5,10 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
-    include: ['tests/unit/**/*.{test,spec}.ts'],
-    setupFiles: ['tests/unit/setup.ts']
+    include: ['tests/unit/**/*.{test,spec}.ts', 'tests/api/**/*.{test,spec}.ts'],
+    setupFiles: ['tests/unit/setup.ts'],
+    testTimeout: 60_000,
+    hookTimeout: 120_000
   },
   resolve: {
     alias: {

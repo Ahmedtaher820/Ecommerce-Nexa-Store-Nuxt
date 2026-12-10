@@ -94,10 +94,36 @@ onMounted(() => loadRecent())
  **** Section Meta Declaration  ******
  **************************************/
 //#region Meta
+const config = useRuntimeConfig()
+const siteUrl = computed(() => String(config.public.siteUrl || 'http://localhost:3000').replace(/\/$/, ''))
+const homePath = computed(() => localePath('/'))
+
 useSeoMeta({
   title: () => 'Nexa Store',
-  description: () => t('footer.tagline')
+  description: () => t('footer.tagline'),
+  ogTitle: () => 'Nexa Store',
+  ogDescription: () => t('footer.tagline'),
+  ogType: 'website',
+  ogUrl: () => `${siteUrl.value}${homePath.value === '/' ? '' : homePath.value}`,
+  ogImage: () => `${siteUrl.value}/images/products/product-01.svg`,
+  twitterCard: 'summary_large_image'
 })
+
+useHead(() => ({
+  link: [{ rel: 'canonical', href: `${siteUrl.value}${homePath.value === '/' ? '' : homePath.value}` }],
+  script: [
+    {
+      type: 'application/ld+json',
+      children: JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'Organization',
+        name: 'Nexa Store',
+        url: siteUrl.value,
+        description: t('footer.tagline')
+      })
+    }
+  ]
+}))
 //#endregion
 </script>
 

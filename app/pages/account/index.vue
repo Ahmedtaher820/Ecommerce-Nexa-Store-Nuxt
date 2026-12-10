@@ -15,6 +15,7 @@
  **************************************/
 //#region Meta
 definePageMeta({ middleware: ['auth'] })
+useSeoMeta({ robots: 'noindex, nofollow' })
 //#endregion
 
 /***************************************

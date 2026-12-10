@@ -56,19 +56,31 @@ async function onSubmit(): Promise<void> {
 <template>
   <section class="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
     <h1 class="heading-display text-4xl">{{ t('auth.register') }}</h1>
-    <form class="mt-8 space-y-4" @submit.prevent="onSubmit">
+    <form class="mt-8 space-y-4" data-testid="register-form" @submit.prevent="onSubmit">
       <label class="block text-sm">
         <span>{{ t('auth.fullName') }}</span>
-        <input v-model="fullName" class="mt-1 w-full rounded-sm border border-sand-200 px-3 py-2" required >
+        <input
+          v-model="fullName"
+          data-testid="register-name"
+          class="mt-1 w-full rounded-sm border border-sand-200 px-3 py-2"
+          required
+        >
       </label>
       <label class="block text-sm">
         <span>{{ t('auth.email') }}</span>
-        <input v-model="email" class="mt-1 w-full rounded-sm border border-sand-200 px-3 py-2" type="email" required >
+        <input
+          v-model="email"
+          data-testid="register-email"
+          class="mt-1 w-full rounded-sm border border-sand-200 px-3 py-2"
+          type="email"
+          required
+        >
       </label>
       <label class="block text-sm">
         <span>{{ t('auth.password') }}</span>
         <input
           v-model="password"
+          data-testid="register-password"
           class="mt-1 w-full rounded-sm border border-sand-200 px-3 py-2"
           type="password"
           minlength="8"
@@ -76,7 +88,7 @@ async function onSubmit(): Promise<void> {
         >
       </label>
       <p v-if="errorMessage" class="text-sm text-red-600">{{ errorMessage }}</p>
-      <button class="btn-primary w-full" type="submit" :disabled="loading">
+      <button class="btn-primary w-full" type="submit" data-testid="register-submit" :disabled="loading">
         {{ t('auth.register') }}
       </button>
     </form>

@@ -11,6 +11,7 @@
 //#endregion
 
 definePageMeta({ middleware: ['auth'] })
+useSeoMeta({ robots: 'noindex, nofollow' })
 const { t } = useI18n()
 const localePath = useLocalePath()
 const orderService = useOrderService()

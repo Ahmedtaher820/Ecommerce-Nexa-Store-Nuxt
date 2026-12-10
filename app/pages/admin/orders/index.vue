@@ -51,6 +51,7 @@ onMounted(load)
       <template #actions="{ row }">
         <select
           class="rounded-sm border border-admin-border bg-transparent px-2 py-1 text-xs"
+          data-testid="admin-order-status"
           :value="String(row.status)"
           @change="setStatus(String(row.id), ($event.target as HTMLSelectElement).value)"
         >

@@ -41,13 +41,17 @@ const { data: detailRes, pending: loading, error } = await useAsyncData(
   () => `product-${String(route.params.slug)}`,
   async () => {
     const slug = String(route.params.slug)
-    const [productRes, relatedRes] = await Promise.all([
-      productService.bySlug(slug),
-      productService.related(slug)
-    ])
+    const productRes = await productService.bySlug(slug)
+    let related: ProductCardData[] = []
+    try {
+      const relatedRes = await productService.related(slug)
+      related = (relatedRes.data || []) as ProductCardData[]
+    } catch {
+      related = []
+    }
     return {
       product: productRes.data as ProductDetails,
-      related: (relatedRes.data || []) as ProductCardData[]
+      related
     }
   },
   { watch: [() => route.params.slug] }
@@ -125,6 +129,62 @@ watch(
   },
   { immediate: true }
 )
+
+const config = useRuntimeConfig()
+const siteUrl = computed(() => String(config.public.siteUrl || 'http://localhost:3000').replace(/\/$/, ''))
+const canonicalPath = computed(() => localePath(`/shop/${String(route.params.slug)}`))
+
+useSeoMeta({
+  title: () => (name.value ? `${name.value} | Nexa Store` : 'Nexa Store'),
+  description: () => description.value || t('footer.tagline'),
+  ogTitle: () => name.value || 'Nexa Store',
+  ogDescription: () => description.value || t('footer.tagline'),
+  ogType: 'website',
+  ogUrl: () => `${siteUrl.value}${canonicalPath.value}`,
+  ogImage: () => product.value?.images?.[0]?.url || undefined,
+  twitterCard: 'summary_large_image'
+})
+
+useHead(() => {
+  const p = product.value
+  const jsonLd = p
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        name: name.value,
+        description: description.value,
+        sku: p.variants?.[0]?.sku || p.slug,
+        image: (p.images || []).map((img) => img.url),
+        offers: {
+          '@type': 'Offer',
+          priceCurrency: 'USD',
+          price: String(price.value),
+          availability: 'https://schema.org/InStock',
+          url: `${siteUrl.value}${canonicalPath.value}`
+        },
+        aggregateRating:
+          p.reviewCount && p.averageRating
+            ? {
+                '@type': 'AggregateRating',
+                ratingValue: p.averageRating,
+                reviewCount: p.reviewCount
+              }
+            : undefined
+      }
+    : null
+
+  return {
+    link: [{ rel: 'canonical', href: `${siteUrl.value}${canonicalPath.value}` }],
+    script: jsonLd
+      ? [
+          {
+            type: 'application/ld+json',
+            children: JSON.stringify(jsonLd)
+          }
+        ]
+      : []
+  }
+})
 
 /***************************************
  **** Section Functions Declaration ****
@@ -271,8 +331,8 @@ async function submitComment(reviewId: string) {
         <p v-if="errorMessage" class="mt-4 text-sm text-red-600">{{ errorMessage }}</p>
 
         <div class="mt-6 flex flex-col gap-3 sm:flex-row">
-          <AppButton :loading="adding" @click="addToCart">{{ t('shop.addToCart') }}</AppButton>
-          <AppButton variant="secondary" @click="toggleWishlist">{{ t('shop.addToWishlist') }}</AppButton>
+          <AppButton data-testid="add-to-cart" :loading="adding" @click="addToCart">{{ t('shop.addToCart') }}</AppButton>
+          <AppButton variant="secondary" data-testid="add-to-wishlist" @click="toggleWishlist">{{ t('shop.addToWishlist') }}</AppButton>
         </div>
       </div>
     </div>
@@ -360,17 +420,22 @@ async function submitComment(reviewId: string) {
               <AppButton type="submit" size="sm" variant="secondary">Comment</AppButton>
             </form>
           </article>
-          <form v-if="authStore.isLoggedIn" class="max-w-lg space-y-3" @submit.prevent="submitReview">
+          <form
+            v-if="authStore.isLoggedIn"
+            class="max-w-lg space-y-3"
+            data-testid="review-form"
+            @submit.prevent="submitReview"
+          >
             <h3 class="font-display text-2xl">{{ t('shop.writeReview') }}</h3>
             <AppInput v-model="reviewForm.title" :label="'Title'" />
-            <AppInput v-model="reviewForm.body" :label="'Review'" />
+            <AppInput v-model="reviewForm.body" :label="'Review'" data-testid="review-body" />
             <AppSelect
               :model-value="reviewForm.rating"
               :label="'Rating'"
               :options="[5,4,3,2,1].map((n) => ({ label: String(n), value: n }))"
               @update:model-value="reviewForm.rating = Number($event)"
             />
-            <AppButton type="submit">{{ t('shop.writeReview') }}</AppButton>
+            <AppButton type="submit" data-testid="review-submit">{{ t('shop.writeReview') }}</AppButton>
           </form>
         </div>
       </div>

@@ -1,21 +1,21 @@
 # Nexa Store
 
-Portfolio-quality Nuxt 3 e-commerce foundation (milestones 4–7): strict TypeScript, Tailwind design tokens, Pinia setup stores, bilingual EN/AR with RTL, Drizzle + SQLite backend layers, and secure session auth with customer/admin authorization.
+Portfolio-quality Nuxt 3 e-commerce platform (spec v2 milestones M1–M10): bilingual EN/AR storefront, transactional cart/checkout, reviews, RBAC admin, Vitest + Playwright, SEO routes, and Sumaya-style documentation.
 
 ## Stack
 
-- Nuxt 3, Vue 3, TypeScript, Pinia (setup stores)
-- Tailwind CSS (cream / charcoal / tan palette)
-- `@nuxtjs/i18n` (`en` default, `/ar` prefix, `dir` switching)
-- `server/api` → handlers → services → repositories
-- Drizzle ORM + SQLite via `@libsql/client` (no native build toolchain required)
-- Zod validation, `nuxt-auth-utils` httpOnly sessions, bcrypt password hashes
-- Vitest for backend unit tests
+- Nuxt 3 · Vue 3 Composition API · TypeScript · Pinia setup stores · Tailwind
+- `@nuxtjs/i18n` (EN LTR default, `/ar` RTL)
+- Drizzle ORM + `@libsql/client` (SQLite)
+- Zod validation · `nuxt-auth-utils` sessions · bcrypt
+- `@vueuse/motion` + CSS page transitions
+- Vitest · Playwright (Chromium)
 
 ## Quick start
 
 ```bash
 npm install
+copy .env.example .env   # set NUXT_SESSION_PASSWORD (≥ 32 chars)
 npm run db:seed
 npm run dev
 ```
@@ -26,21 +26,71 @@ App: [http://localhost:3000](http://localhost:3000)
 
 | Role | Email | Password |
 | --- | --- | --- |
+| Super Admin | `superadmin@nexa.local` | `SuperAdmin123!` |
 | Admin | `admin@nexa.local` | `Admin123!` |
 | Customer | `customer@nexa.local` | `Customer123!` |
-
-Copy `.env.example` to `.env` and set a long `NUXT_SESSION_PASSWORD` (≥ 32 chars). A local `.env` is gitignored.
 
 ## Scripts
 
 | Script | Purpose |
 | --- | --- |
-| `npm run dev` | Start Nuxt |
-| `npm run db:seed` | Reset SQLite DB, push schema, seed bilingual catalog + users |
-| `npm run test` | Vitest unit tests |
-| `npm run typecheck` | `nuxt typecheck` |
+| `npm run dev` | Nuxt dev server |
+| `npm run build` | Production build → `.output` |
+| `npm run preview` | Serve production build |
+| `npm run db:seed` | Reset SQLite, push schema, seed catalog/users |
+| `npm run test` | Vitest unit + API tests |
+| `npm run test:e2e` | Playwright E2E (expects server on `PLAYWRIGHT_BASE_URL`) |
+| `npm run test:e2e:install` | Install Chromium into `PLAYWRIGHT_BROWSERS_PATH` |
 | `npm run lint` | ESLint |
+| `npm run typecheck` | `nuxt typecheck` |
 
-## Architecture notes
+### Disk tip (Windows)
 
-Client mirrors Sumaya369 conventions (`app/components`, `composables`, `services`, `stores`, `interfaces`, section-banner documentation). Server adds a clean repository layer Sumaya did not have. See Project store docs for the full architecture proposal and Sumaya audit.
+If `C:` is low on space:
+
+```bash
+npm config set cache A:\npm-cache
+set PLAYWRIGHT_BROWSERS_PATH=A:\playwright-browsers
+npm run test:e2e:install
+```
+
+## Tests
+
+```bash
+npm run test
+# terminal 1 (after build):
+npm run build && npm run preview -- --port 3001
+# terminal 2:
+set PLAYWRIGHT_BROWSERS_PATH=A:\playwright-browsers
+set PLAYWRIGHT_BASE_URL=http://127.0.0.1:3001
+npm run test:e2e
+```
+
+## Documentation
+
+| Doc | Contents |
+| --- | --- |
+| `ARCHITECTURE.md` | Layers, Mermaid diagrams, request flow |
+| `NEXA_ARCHITECTURE_DECISIONS.md` | Decisions + deviations |
+| `API_DOCUMENTATION.md` | Endpoint catalogue |
+| `COMPONENT_GUIDELINES.md` | UI + Sumaya docs rules |
+| `docs/AUTH_AND_PERMISSIONS.md` | Auth flow, RBAC, 401 vs 403 |
+| `docs/TESTING.md` | Vitest, Playwright, axe, SEO, perf |
+| `docs/DEPLOYMENT.md` | Production build/start/rollback |
+| `docs/MAINTENANCE.md` | How to extend pages/APIs/permissions |
+| `docs/SUMAYA_ENGINEERING_GUIDE.md` | Engineering conventions |
+| `docs/SECURITY_REVIEW.md` | Security review + residual risks |
+| `docs/IMPLEMENTED_VS_PLANNED.md` | Honest shipped vs deferred list |
+| `docs/FINAL_QA_REPORT.md` | M9+M10 DoD evidence report |
+| `docs/qa-evidence/` | Playwright screenshot evidence + index |
+| `docs/screenshots/` | EN/AR storefront + admin captures |
+
+## Screenshots
+
+See `docs/screenshots/` (`storefront-en.png`, `storefront-ar.png`, `shop-en.png`, `shop-ar.png`, `admin-en.png`, `admin-ar.png`). Regenerate with a running preview server:
+
+```bash
+set SMOKE_BASE=http://127.0.0.1:3001
+set PLAYWRIGHT_BROWSERS_PATH=A:\playwright-browsers
+node scripts/capture-screenshots.mjs
+```

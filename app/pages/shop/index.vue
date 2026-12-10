@@ -112,6 +112,21 @@ watch(
     fromQuery(route.query as Record<string, unknown>)
   }
 )
+
+const config = useRuntimeConfig()
+const siteUrl = computed(() => String(config.public.siteUrl || 'http://localhost:3000').replace(/\/$/, ''))
+const shopPath = computed(() => localePath('/shop'))
+useSeoMeta({
+  title: () => `${t('shop.title')} | Nexa Store`,
+  description: () => t('footer.tagline'),
+  ogTitle: () => t('shop.title'),
+  ogDescription: () => t('footer.tagline'),
+  ogUrl: () => `${siteUrl.value}${shopPath.value}`,
+  twitterCard: 'summary_large_image'
+})
+useHead(() => ({
+  link: [{ rel: 'canonical', href: `${siteUrl.value}${shopPath.value}` }]
+}))
 </script>
 
 <template>

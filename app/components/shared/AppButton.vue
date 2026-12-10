@@ -39,14 +39,26 @@ const classes = computed(() => {
 </script>
 
 <template>
-  <NuxtLink v-if="to" :to="to" :class="classes" :aria-disabled="disabled || loading">
+  <NuxtLink
+    v-if="to"
+    v-bind="$attrs"
+    :to="to"
+    :class="classes"
+    :aria-disabled="disabled || loading"
+  >
     <span
       v-if="loading"
       class="me-2 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-e-transparent"
     />
     <slot />
   </NuxtLink>
-  <button v-else :type="type" :class="classes" :disabled="disabled || loading">
+  <button
+    v-else
+    v-bind="$attrs"
+    :type="type"
+    :class="classes"
+    :disabled="disabled || loading"
+  >
     <span
       v-if="loading"
       class="me-2 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-e-transparent"

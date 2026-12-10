@@ -37,7 +37,13 @@ export default defineNuxtConfig({
   runtimeConfig: {
     session: {
       // overridden by NUXT_SESSION_PASSWORD
-      password: ''
+      password: '',
+      // Production HTTPS should set NUXT_SESSION_COOKIE_SECURE=true.
+      // Default false so local HTTP preview / Playwright APIRequestContext can store the cookie.
+      cookie: {
+        sameSite: 'lax' as const,
+        secure: process.env.NUXT_SESSION_COOKIE_SECURE === 'true'
+      }
     },
     databaseUrl: process.env.DATABASE_URL || 'file:./data/nexa.db',
     public: {

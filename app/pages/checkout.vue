@@ -4,6 +4,7 @@
  * @returns {void}
  */
 definePageMeta({ middleware: ['auth'] })
+useSeoMeta({ robots: 'noindex, nofollow' })
 
 import { SHIPPING_RATES, TAX_RATE } from '~/constants/pricing'
 
@@ -108,6 +109,11 @@ async function placeOrder() {
   loading.value = true
   errorMessage.value = ''
   try {
+    if (!addressId.value && (!newAddress.fullName || !newAddress.line1 || !newAddress.city)) {
+      errorMessage.value = t('checkout.address')
+      loading.value = false
+      return
+    }
     const body = {
       addressId: addressId.value || undefined,
       shippingAddress: addressId.value
@@ -161,7 +167,12 @@ onMounted(async () => {
             :key="String(address.id)"
             class="flex cursor-pointer gap-3 rounded-sm border border-sand-200 p-4"
           >
-            <input v-model="addressId" type="radio" :value="String(address.id)">
+            <input
+              v-model="addressId"
+              type="radio"
+              data-testid="checkout-address"
+              :value="String(address.id)"
+            >
             <span class="text-sm">
               <strong>{{ address.fullName }}</strong><br>
               {{ address.line1 }}, {{ address.city }} {{ address.postalCode }}
@@ -204,8 +215,8 @@ onMounted(async () => {
             {{ t('checkout.cod') }}
           </label>
           <div class="flex flex-wrap items-end gap-2">
-            <AppInput v-model="couponCode" :label="t('checkout.coupon')" class="flex-1" />
-            <AppButton type="button" variant="secondary" @click="applyCoupon">Apply</AppButton>
+            <AppInput v-model="couponCode" :label="t('checkout.coupon')" class="flex-1" data-testid="coupon-input" />
+            <AppButton type="button" variant="secondary" data-testid="coupon-apply" @click="applyCoupon">Apply</AppButton>
           </div>
           <p v-if="couponMessage" class="text-sm text-emerald-700">{{ couponMessage }}</p>
           <p v-if="couponError" class="text-sm text-red-600">{{ couponError }}</p>
@@ -213,7 +224,7 @@ onMounted(async () => {
           <p v-if="errorMessage" class="text-sm text-red-600">{{ errorMessage }}</p>
           <div class="flex gap-3">
             <AppButton variant="secondary" @click="step = 1">← {{ t('checkout.shipping') }}</AppButton>
-            <AppButton :loading="loading" @click="placeOrder">{{ t('checkout.placeOrder') }} →</AppButton>
+            <AppButton data-testid="place-order" :loading="loading" @click="placeOrder">{{ t('checkout.placeOrder') }} →</AppButton>
           </div>
         </div>
       </div>
