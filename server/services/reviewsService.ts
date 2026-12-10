@@ -37,7 +37,7 @@ export const reviewsService = {
 
     const review = await reviewsRepository.create(userId, input, {
       orderId: purchase.orderId,
-      isVerifiedPurchase: true
+      isVerifiedPurchase: purchase.verified
     })
     return review
   },
@@ -49,11 +49,16 @@ export const reviewsService = {
   },
 
   async remove(userId: string, reviewId: string, asAdmin = false) {
+    const existing = await reviewsRepository.findById(reviewId)
+    if (!existing) throw notFound('Review not found')
     const ok = await reviewsRepository.remove(reviewId, asAdmin ? undefined : userId)
     if (!ok) throw notFound('Review not found')
-    if (asAdmin) {
-      // rating refresh handled after moderation approve path primarily
-    }
+    const stats = await reviewsRepository.statsForProduct(existing.productId)
+    await productsRepository.updateRatingStats(
+      existing.productId,
+      stats.averageRating,
+      stats.reviewCount
+    )
     return { success: true }
   },
 
@@ -83,5 +88,33 @@ export const reviewsService = {
 
   async productStats(productId: string) {
     return reviewsRepository.statsForProduct(productId)
+  },
+
+  /**
+   * @description Report a review for moderation
+   * @param {string} reporterId
+   * @param {string} reviewId
+   * @param {string} reason
+   * @returns {Promise<unknown>}
+   */
+  async report(reporterId: string, reviewId: string, reason: string) {
+    const review = await reviewsRepository.findById(reviewId)
+    if (!review) throw notFound('Review not found')
+    if (review.userId === reporterId) throw badRequest('You cannot report your own review')
+    try {
+      return await reviewsRepository.createReport(reviewId, reporterId, reason)
+    } catch {
+      throw badRequest('You already reported this review')
+    }
+  },
+
+  listReports(status: 'open' | 'resolved' | 'dismissed' = 'open') {
+    return reviewsRepository.listReports(status)
+  },
+
+  async resolveReport(id: string, status: 'resolved' | 'dismissed') {
+    const row = await reviewsRepository.resolveReport(id, status)
+    if (!row) throw notFound('Report not found')
+    return row
   }
 }

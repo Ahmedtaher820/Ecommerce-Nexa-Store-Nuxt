@@ -51,5 +51,20 @@ export const couponsRepository = {
     const db = useDb()
     await db.delete(coupons).where(eq(coupons.id, id))
     return true
+  },
+
+  /**
+   * @description Increment coupon usage after a successful checkout
+   * @param {string} id
+   * @returns {Promise<void>}
+   */
+  async incrementUsedCount(id: string): Promise<void> {
+    const db = useDb()
+    const [row] = await db.select().from(coupons).where(eq(coupons.id, id)).limit(1)
+    if (!row) return
+    await db
+      .update(coupons)
+      .set({ usedCount: (row.usedCount || 0) + 1 })
+      .where(eq(coupons.id, id))
   }
 }

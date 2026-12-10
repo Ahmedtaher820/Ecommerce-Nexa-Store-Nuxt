@@ -12,6 +12,7 @@
 
 definePageMeta({ middleware: ['auth'] })
 const { t } = useI18n()
+const localePath = useLocalePath()
 const orderService = useOrderService()
 const items = ref<Array<Record<string, unknown>>>([])
 const loading = ref(true)
@@ -32,7 +33,12 @@ onMounted(async () => {
     <div v-if="loading" class="mt-8 space-y-3"><AppSkeleton class-name="h-20" /><AppSkeleton class-name="h-20" /></div>
     <AppEmptyState v-else-if="!items.length" class="mt-8" :title="t('account.noOrders')" />
     <div v-else class="mt-8 space-y-3">
-      <article v-for="order in items" :key="String(order.id)" class="rounded-sm border border-sand-200 p-4">
+      <NuxtLink
+        v-for="order in items"
+        :key="String(order.id)"
+        :to="localePath(`/account/orders/${order.id}`)"
+        class="block rounded-sm border border-sand-200 p-4 transition hover:border-tan"
+      >
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p class="font-medium">#{{ order.orderNumber || order.id }}</p>
@@ -40,7 +46,7 @@ onMounted(async () => {
           </div>
           <FormattedCurrency :amount="Number(order.grandTotal || 0)" />
         </div>
-      </article>
+      </NuxtLink>
     </div>
   </section>
 </template>

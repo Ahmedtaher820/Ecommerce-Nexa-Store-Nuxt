@@ -19,7 +19,7 @@ const loading = ref(true)
 async function load() {
   loading.value = true
   try {
-    const res = await adminService.reviews({ pageSize: 50 })
+    const res = await adminService.reviews({ pageSize: 50, status: 'pending' })
     items.value = res.data || []
   } finally {
     loading.value = false

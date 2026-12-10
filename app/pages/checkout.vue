@@ -1,21 +1,11 @@
 <script setup lang="ts">
 /**
- * @description app/pages/checkout.vue
+ * @description Multi-step checkout with server-aligned shipping, tax, and coupon preview
  * @returns {void}
  */
-/***************************************
- **** Section Documentation ***********
- **************************************/
-//#region Documentation
-// Sumaya-style docs: description / params / returns maintained with the file.
-//#endregion
-
-/***************************************
- **** Section Meta Declaration  ******
- **************************************/
-//#region Meta
 definePageMeta({ middleware: ['auth'] })
-//#endregion
+
+import { SHIPPING_RATES, TAX_RATE } from '~/constants/pricing'
 
 /***************************************
  **** Section Variables Declaration ****
@@ -26,6 +16,7 @@ const localePath = useLocalePath()
 const accountService = useAccountService()
 const orderService = useOrderService()
 const cartService = useCartService()
+const couponService = useCouponService()
 const cartStore = useCartStore()
 const { text } = useLocalized()
 const step = ref<1 | 2 | 3>(1)
@@ -34,10 +25,14 @@ const addressId = ref('')
 const shippingMethod = ref<'standard' | 'express'>('standard')
 const paymentMethod = ref<'simulated_card' | 'simulated_cod'>('simulated_card')
 const couponCode = ref('')
+const discountTotal = ref(0)
+const couponMessage = ref('')
+const couponError = ref('')
 const notes = ref('')
 const loading = ref(false)
 const errorMessage = ref('')
 const orderId = ref('')
+const orderNumber = ref('')
 const newAddress = reactive({
   fullName: '',
   phone: '',
@@ -55,8 +50,12 @@ const newAddress = reactive({
 const subtotal = computed(() =>
   cartStore.getItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
 )
-const shippingFee = computed(() => (shippingMethod.value === 'express' ? 15 : 0))
-const total = computed(() => subtotal.value + shippingFee.value)
+const shippingFee = computed(() => SHIPPING_RATES[shippingMethod.value])
+const taxable = computed(() => Math.max(0, subtotal.value - discountTotal.value))
+const taxTotal = computed(() => Number((taxable.value * TAX_RATE).toFixed(2)))
+const total = computed(() =>
+  Number((taxable.value + shippingFee.value + taxTotal.value).toFixed(2))
+)
 //#endregion
 
 /***************************************
@@ -88,6 +87,23 @@ async function addAddress() {
   await loadAddresses()
 }
 
+async function applyCoupon() {
+  couponError.value = ''
+  couponMessage.value = ''
+  discountTotal.value = 0
+  if (!couponCode.value.trim()) return
+  try {
+    const res = await couponService.validate({
+      code: couponCode.value.trim(),
+      subtotal: subtotal.value
+    })
+    discountTotal.value = res.data.discountTotal
+    couponMessage.value = `${res.data.code}: −${res.data.discountTotal}`
+  } catch (error: unknown) {
+    couponError.value = error instanceof Error ? error.message : t('errors.generic')
+  }
+}
+
 async function placeOrder() {
   loading.value = true
   errorMessage.value = ''
@@ -111,6 +127,7 @@ async function placeOrder() {
     }
     const res = await orderService.checkout(body)
     orderId.value = String(res.data.id || '')
+    orderNumber.value = String(res.data.orderNumber || res.data.id || '')
     cartStore.resetCartData()
     step.value = 3
   } catch (error: unknown) {
@@ -121,14 +138,9 @@ async function placeOrder() {
 }
 //#endregion
 
-/***************************************
- **** Section Lifecycle Hooks  *********
- **************************************/
-//#region Lifecycle Hooks
 onMounted(async () => {
   await Promise.all([refreshCart(), loadAddresses()])
 })
-//#endregion
 </script>
 
 <template>
@@ -149,9 +161,9 @@ onMounted(async () => {
             :key="String(address.id)"
             class="flex cursor-pointer gap-3 rounded-sm border border-sand-200 p-4"
           >
-            <input v-model="addressId" type="radio" :value="String(address.id)" >
+            <input v-model="addressId" type="radio" :value="String(address.id)">
             <span class="text-sm">
-              <strong>{{ address.fullName }}</strong><br >
+              <strong>{{ address.fullName }}</strong><br>
               {{ address.line1 }}, {{ address.city }} {{ address.postalCode }}
             </span>
           </label>
@@ -168,8 +180,14 @@ onMounted(async () => {
           </details>
           <div>
             <p class="mb-2 font-medium">{{ t('checkout.method') }}</p>
-            <label class="mb-2 flex gap-2 text-sm"><input v-model="shippingMethod" type="radio" value="standard" > {{ t('checkout.standard') }}</label>
-            <label class="flex gap-2 text-sm"><input v-model="shippingMethod" type="radio" value="express" > {{ t('checkout.express') }}</label>
+            <label class="mb-2 flex gap-2 text-sm">
+              <input v-model="shippingMethod" type="radio" value="standard">
+              {{ t('checkout.standard') }} ({{ SHIPPING_RATES.standard }})
+            </label>
+            <label class="flex gap-2 text-sm">
+              <input v-model="shippingMethod" type="radio" value="express">
+              {{ t('checkout.express') }} ({{ SHIPPING_RATES.express }})
+            </label>
           </div>
           <AppButton @click="step = 2">{{ t('checkout.payment') }} →</AppButton>
         </div>
@@ -177,9 +195,20 @@ onMounted(async () => {
         <div v-else class="space-y-4">
           <h2 class="font-display text-2xl">{{ t('checkout.paymentMethod') }}</h2>
           <p class="rounded-sm bg-tan/15 px-3 py-2 text-sm text-tan-600">{{ t('checkout.simulatedNote') }}</p>
-          <label class="mb-2 flex gap-2 text-sm"><input v-model="paymentMethod" type="radio" value="simulated_card" > {{ t('checkout.card') }}</label>
-          <label class="flex gap-2 text-sm"><input v-model="paymentMethod" type="radio" value="simulated_cod" > {{ t('checkout.cod') }}</label>
-          <AppInput v-model="couponCode" :label="t('checkout.coupon')" />
+          <label class="mb-2 flex gap-2 text-sm">
+            <input v-model="paymentMethod" type="radio" value="simulated_card">
+            {{ t('checkout.card') }}
+          </label>
+          <label class="flex gap-2 text-sm">
+            <input v-model="paymentMethod" type="radio" value="simulated_cod">
+            {{ t('checkout.cod') }}
+          </label>
+          <div class="flex flex-wrap items-end gap-2">
+            <AppInput v-model="couponCode" :label="t('checkout.coupon')" class="flex-1" />
+            <AppButton type="button" variant="secondary" @click="applyCoupon">Apply</AppButton>
+          </div>
+          <p v-if="couponMessage" class="text-sm text-emerald-700">{{ couponMessage }}</p>
+          <p v-if="couponError" class="text-sm text-red-600">{{ couponError }}</p>
           <AppInput v-model="notes" :label="t('checkout.notes')" />
           <p v-if="errorMessage" class="text-sm text-red-600">{{ errorMessage }}</p>
           <div class="flex gap-3">
@@ -193,15 +222,22 @@ onMounted(async () => {
         <h3 class="font-medium">{{ t('checkout.summary') }}</h3>
         <div class="mt-4 space-y-2 text-sm">
           <div class="flex justify-between"><span>{{ t('cart.subtotal') }}</span><FormattedCurrency :amount="subtotal" /></div>
+          <div v-if="discountTotal" class="flex justify-between text-emerald-700">
+            <span>{{ t('checkout.coupon') }}</span>
+            <span>−<FormattedCurrency :amount="discountTotal" /></span>
+          </div>
           <div class="flex justify-between"><span>{{ t('checkout.method') }}</span><FormattedCurrency :amount="shippingFee" /></div>
+          <div class="flex justify-between"><span>Tax</span><FormattedCurrency :amount="taxTotal" /></div>
           <div class="flex justify-between font-medium"><span>{{ t('cart.total') }}</span><FormattedCurrency :amount="total" /></div>
         </div>
       </aside>
     </div>
 
     <div v-else class="mt-10 max-w-lg">
-      <AppEmptyState :title="t('checkout.success')" :description="orderId ? `#${orderId}` : undefined">
-        <AppButton :to="localePath('/account/orders')">{{ t('account.orders') }}</AppButton>
+      <AppEmptyState :title="t('checkout.success')" :description="orderNumber ? `#${orderNumber}` : undefined">
+        <AppButton :to="localePath(orderId ? `/account/orders/${orderId}` : '/account/orders')">
+          {{ t('account.orders') }}
+        </AppButton>
       </AppEmptyState>
     </div>
   </section>

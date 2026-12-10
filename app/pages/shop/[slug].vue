@@ -23,6 +23,10 @@ const selectedVariant = ref<ProductVariant | null>(null)
 const quantity = ref(1)
 const tab = ref<'description' | 'reviews' | 'shipping'>('description')
 const reviewForm = reactive({ rating: 5, title: '', body: '' })
+const reviewSort = ref<'newest' | 'oldest' | 'rating_high' | 'rating_low'>('newest')
+const reviewRatingFilter = ref<number | ''>('')
+const reviewStats = ref<{ averageRating: number; reviewCount: number; distribution: Record<number, number> } | null>(null)
+const commentDrafts = reactive<Record<string, string>>({})
 const message = ref('')
 const errorMessage = ref('')
 const adding = ref(false)
@@ -74,22 +78,45 @@ const colors = computed(() => {
 const price = computed(() => selectedVariant.value?.priceOverride || product.value?.price || 0)
 //#endregion
 
+/**
+ * @description Load approved reviews + distribution for the current product
+ * @returns {Promise<void>}
+ */
+async function loadReviews(): Promise<void> {
+  if (!product.value) return
+  try {
+    const query: Record<string, string | number> = {
+      productId: product.value.id,
+      status: 'approved',
+      sort: reviewSort.value
+    }
+    if (reviewRatingFilter.value) query.rating = reviewRatingFilter.value
+    const [reviewRes, statsRes] = await Promise.all([
+      accountService.reviews(query),
+      accountService.reviewStats(product.value.id)
+    ])
+    reviews.value = reviewRes.data || []
+    reviewStats.value = (statsRes.data as typeof reviewStats.value) || null
+  } catch {
+    reviews.value = []
+  }
+}
+
 watch(
   product,
   async (value) => {
     selectedVariant.value = value?.variants?.[0] || null
     if (value) {
       track(value)
-      try {
-        const reviewRes = await accountService.reviews({ productId: value.id, status: 'approved' })
-        reviews.value = reviewRes.data || []
-      } catch {
-        reviews.value = []
-      }
+      await loadReviews()
     }
   },
   { immediate: true }
 )
+
+watch([reviewSort, reviewRatingFilter], () => {
+  void loadReviews()
+})
 
 watch(
   error,
@@ -156,8 +183,28 @@ async function submitReview() {
     message.value = t('shop.writeReview')
     reviewForm.body = ''
     reviewForm.title = ''
-    const reviewRes = await accountService.reviews({ productId: product.value.id, status: 'approved' })
-    reviews.value = reviewRes.data || []
+    await loadReviews()
+  } catch (error: unknown) {
+    errorMessage.value = error instanceof Error ? error.message : t('errors.generic')
+  }
+}
+
+async function reportReview(id: string) {
+  try {
+    await accountService.reportReview(id, 'Inappropriate or misleading content')
+    message.value = 'Report submitted'
+  } catch (error: unknown) {
+    errorMessage.value = error instanceof Error ? error.message : t('errors.generic')
+  }
+}
+
+async function submitComment(reviewId: string) {
+  const body = (commentDrafts[reviewId] || '').trim()
+  if (!body) return
+  try {
+    await accountService.createComment(reviewId, body)
+    commentDrafts[reviewId] = ''
+    message.value = 'Comment added'
   } catch (error: unknown) {
     errorMessage.value = error instanceof Error ? error.message : t('errors.generic')
   }
@@ -246,6 +293,48 @@ async function submitReview() {
         <p v-if="tab === 'description'">{{ description }}</p>
         <div v-else-if="tab === 'shipping'">{{ t('shop.shippingBody') }}</div>
         <div v-else class="space-y-6">
+          <div v-if="reviewStats" class="grid gap-4 sm:grid-cols-[160px_1fr]">
+            <div>
+              <p class="text-3xl font-medium">{{ reviewStats.averageRating }}</p>
+              <AppRating :value="reviewStats.averageRating" :count="reviewStats.reviewCount" show-value />
+            </div>
+            <div class="space-y-1 text-xs">
+              <div v-for="star in [5,4,3,2,1]" :key="star" class="flex items-center gap-2">
+                <span class="w-4">{{ star }}</span>
+                <div class="h-2 flex-1 bg-sand-100">
+                  <div
+                    class="h-2 bg-tan"
+                    :style="{
+                      width: `${reviewStats.reviewCount ? Math.round(((reviewStats.distribution[star] || 0) / reviewStats.reviewCount) * 100) : 0}%`
+                    }"
+                  />
+                </div>
+                <span class="w-6 text-charcoal/50">{{ reviewStats.distribution[star] || 0 }}</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-3">
+            <AppSelect
+              :model-value="reviewSort"
+              label="Sort"
+              :options="[
+                { label: 'Newest', value: 'newest' },
+                { label: 'Oldest', value: 'oldest' },
+                { label: 'Highest', value: 'rating_high' },
+                { label: 'Lowest', value: 'rating_low' }
+              ]"
+              @update:model-value="reviewSort = String($event) as typeof reviewSort"
+            />
+            <AppSelect
+              :model-value="reviewRatingFilter === '' ? '' : reviewRatingFilter"
+              label="Filter"
+              :options="[
+                { label: 'All ratings', value: '' },
+                ...[5,4,3,2,1].map((n) => ({ label: `${n} stars`, value: n }))
+              ]"
+              @update:model-value="reviewRatingFilter = $event === '' ? '' : Number($event)"
+            />
+          </div>
           <AppEmptyState v-if="!reviews.length" :title="t('shop.noReviews')" />
           <article v-for="review in reviews" :key="String(review.id)" class="border-b border-sand-200 pb-4">
             <div class="flex items-center gap-3">
@@ -254,6 +343,22 @@ async function submitReview() {
             </div>
             <p class="mt-2 font-medium">{{ review.title }}</p>
             <p class="mt-1">{{ review.body }}</p>
+            <div v-if="authStore.isLoggedIn" class="mt-3 flex flex-wrap gap-3 text-xs">
+              <button type="button" class="underline" @click="reportReview(String(review.id))">Report</button>
+            </div>
+            <form
+              v-if="authStore.isLoggedIn"
+              class="mt-3 flex max-w-lg gap-2"
+              @submit.prevent="submitComment(String(review.id))"
+            >
+              <AppInput
+                :model-value="commentDrafts[String(review.id)] || ''"
+                placeholder="Add a comment"
+                class="flex-1"
+                @update:model-value="commentDrafts[String(review.id)] = String($event)"
+              />
+              <AppButton type="submit" size="sm" variant="secondary">Comment</AppButton>
+            </form>
           </article>
           <form v-if="authStore.isLoggedIn" class="max-w-lg space-y-3" @submit.prevent="submitReview">
             <h3 class="font-display text-2xl">{{ t('shop.writeReview') }}</h3>

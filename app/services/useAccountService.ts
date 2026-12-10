@@ -40,8 +40,25 @@ export default function useAccountService() {
     })
   }
 
-  function removeWishlist(id: string) {
-    return API<ApiSuccess<{ success: boolean }>>(`/api/wishlist/${id}`, { method: 'DELETE' })
+  function removeWishlist(productId: string) {
+    return API<ApiSuccess<{ success: boolean }>>(`/api/wishlist/${productId}`, { method: 'DELETE' })
+  }
+
+  function moveWishlistToCart(productId: string) {
+    return API<ApiSuccess<Record<string, unknown>>>(`/api/wishlist/${productId}/move-to-cart`, {
+      method: 'POST'
+    })
+  }
+
+  function reportReview(id: string, reason: string) {
+    return API<ApiSuccess<Record<string, unknown>>>(`/api/reviews/${id}/report`, {
+      method: 'POST',
+      body: { reason }
+    })
+  }
+
+  function reviewStats(productId: string) {
+    return API<ApiSuccess<Record<string, unknown>>>(`/api/products/${productId}/review-stats`)
   }
 
   function reviews(query?: Record<string, string | number>) {
@@ -77,10 +94,13 @@ export default function useAccountService() {
     wishlist,
     addWishlist,
     removeWishlist,
+    moveWishlistToCart,
     reviews,
     createReview,
     updateReview,
     deleteReview,
-    createComment
+    createComment,
+    reportReview,
+    reviewStats
   }
 }

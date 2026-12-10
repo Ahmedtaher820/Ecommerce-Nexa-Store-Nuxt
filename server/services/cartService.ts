@@ -1,5 +1,5 @@
 /**
- * @description server/services/cartService.ts
+ * @description Authenticated cart operations with stock checks and live pricing
  */
 /***************************************
  **** Section Module Documentation ****
@@ -13,6 +13,35 @@ import { productsRepository } from '../repositories/productsRepository'
 import type { CartAddInput } from '../validation/cart'
 import { badRequest, notFound } from '../utils/errors'
 
+function resolveUnitPrice(
+  product: NonNullable<Awaited<ReturnType<typeof productsRepository.findById>>>,
+  variantId?: string | null
+) {
+  if (variantId) {
+    const variant = product.variants.find((v) => v.id === variantId)
+    if (!variant || !variant.isActive) throw notFound('Variant not found')
+    return { variant, unitPrice: variant.priceOverride ?? product.price }
+  }
+  return { variant: null, unitPrice: product.price }
+}
+
+function assertStock(
+  product: NonNullable<Awaited<ReturnType<typeof productsRepository.findById>>>,
+  variantId: string | null | undefined,
+  quantity: number
+) {
+  if (variantId) {
+    const variant = product.variants.find((v) => v.id === variantId)
+    if (!variant || !variant.isActive) throw notFound('Variant not found')
+    if (variant.stock < quantity) throw badRequest('Insufficient stock')
+    return
+  }
+  if (product.variants.length) {
+    const total = product.variants.reduce((sum, v) => sum + (v.isActive ? v.stock : 0), 0)
+    if (total < quantity) throw badRequest('Insufficient stock')
+  }
+}
+
 export const cartService = {
   async getForUser(userId: string) {
     return cartRepository.getOrCreateForUser(userId)
@@ -22,13 +51,8 @@ export const cartService = {
     const product = await productsRepository.findById(input.productId)
     if (!product || !product.isActive) throw notFound('Product not found')
 
-    let unitPrice = product.price
-    if (input.variantId) {
-      const variant = product.variants.find((v) => v.id === input.variantId)
-      if (!variant || !variant.isActive) throw notFound('Variant not found')
-      if (variant.stock < input.quantity) throw badRequest('Insufficient stock')
-      unitPrice = variant.priceOverride ?? product.price
-    }
+    assertStock(product, input.variantId, input.quantity)
+    const { unitPrice } = resolveUnitPrice(product, input.variantId)
 
     const cart = await cartRepository.getOrCreateForUser(userId)
     if (!cart) throw badRequest('Could not load cart')
@@ -46,7 +70,13 @@ export const cartService = {
 
   async updateQuantity(userId: string, itemId: string, quantity: number) {
     const cart = await cartRepository.getOrCreateForUser(userId)
-    if (!cart?.items.some((i) => i.id === itemId)) throw notFound('Cart item not found')
+    const item = cart?.items.find((i) => i.id === itemId)
+    if (!item) throw notFound('Cart item not found')
+
+    const product = await productsRepository.findById(item.productId)
+    if (!product || !product.isActive) throw notFound('Product not found')
+    assertStock(product, item.variantId, quantity)
+
     await cartRepository.updateQuantity(itemId, quantity)
     return cartRepository.findByUser(userId)
   },

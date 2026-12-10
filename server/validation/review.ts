@@ -3,8 +3,14 @@ import { paginationSchema } from './common'
 
 export const reviewListQuerySchema = paginationSchema.extend({
   productId: z.string().uuid().optional(),
+  userId: z.string().uuid().optional(),
   sort: z.enum(['newest', 'oldest', 'rating_high', 'rating_low']).optional().default('newest'),
-  status: z.enum(['pending', 'approved', 'rejected']).optional()
+  status: z.enum(['pending', 'approved', 'rejected']).optional(),
+  rating: z.coerce.number().int().min(1).max(5).optional()
+})
+
+export const reviewReportSchema = z.object({
+  reason: z.string().min(5).max(500)
 })
 
 export const reviewCreateSchema = z.object({

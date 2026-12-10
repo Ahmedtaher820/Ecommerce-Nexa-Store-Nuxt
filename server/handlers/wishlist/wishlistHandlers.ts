@@ -31,3 +31,14 @@ export async function removeWishlistHandler(event: H3Event) {
   const { id } = parseParams(event, idParamSchema)
   return ok(await wishlistService.remove(user.id, id))
 }
+
+/**
+ * @description Move wishlist product into cart
+ * @param {H3Event} event
+ * @returns {Promise<unknown>}
+ */
+export async function moveWishlistToCartHandler(event: H3Event) {
+  const user = await requireAuthUser(event)
+  const { id } = parseParams(event, idParamSchema)
+  return ok(await wishlistService.moveToCart(user.id, id))
+}

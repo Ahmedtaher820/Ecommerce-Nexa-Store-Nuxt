@@ -10,7 +10,7 @@
 
 import { and, asc, count, desc, eq } from 'drizzle-orm'
 import { useDb } from '../database/client'
-import { reviewComments, reviews, type Review } from '../database/schema'
+import { reviewComments, reviewReports, reviews, type Review } from '../database/schema'
 import type { ReviewCreateInput, ReviewListQuery, ReviewUpdateInput } from '../validation/review'
 import { createId } from '../utils/id'
 import { buildPaginationMeta, normalizePagination, type Paginated } from '../utils/pagination'
@@ -35,10 +35,12 @@ export const reviewsRepository = {
     const { page, pageSize, offset, limit } = normalizePagination(query)
     const filters = []
     if (query.productId) filters.push(eq(reviews.productId, query.productId))
+    if (query.userId) filters.push(eq(reviews.userId, query.userId))
+    if (query.rating) filters.push(eq(reviews.rating, query.rating))
     if (query.status) filters.push(eq(reviews.status, query.status))
-    else filters.push(eq(reviews.status, 'approved'))
+    else if (!query.userId) filters.push(eq(reviews.status, 'approved'))
 
-    const where = and(...filters)
+    const where = filters.length ? and(...filters) : undefined
     const [totalRow] = await db.select({ value: count() }).from(reviews).where(where)
     const items = await db
       .select()
@@ -178,5 +180,47 @@ export const reviewsRepository = {
       .where(eq(reviewComments.id, id))
       .returning()
     return row
+  },
+
+  /**
+   * @description Create a review report from a customer
+   * @param {string} reviewId
+   * @param {string} reporterId
+   * @param {string} reason
+   * @returns {Promise<typeof reviewReports.$inferSelect>}
+   */
+  async createReport(reviewId: string, reporterId: string, reason: string) {
+    const db = useDb()
+    const [row] = await db
+      .insert(reviewReports)
+      .values({
+        id: createId(),
+        reviewId,
+        reporterId,
+        reason,
+        status: 'open'
+      })
+      .returning()
+    if (!row) throw new Error('Failed to create review report')
+    return row
+  },
+
+  async listReports(status: 'open' | 'resolved' | 'dismissed' = 'open') {
+    const db = useDb()
+    return db.query.reviewReports.findMany({
+      where: eq(reviewReports.status, status),
+      with: { review: true },
+      orderBy: [desc(reviewReports.createdAt)]
+    })
+  },
+
+  async resolveReport(id: string, status: 'resolved' | 'dismissed') {
+    const db = useDb()
+    const [row] = await db
+      .update(reviewReports)
+      .set({ status })
+      .where(eq(reviewReports.id, id))
+      .returning()
+    return row || null
   }
 }

@@ -66,17 +66,21 @@ export const ordersRepository = {
       .select()
       .from(orderItems)
       .innerJoin(orders, eq(orderItems.orderId, orders.id))
-      .where(
-        and(
-          eq(orders.userId, userId),
-          eq(orderItems.productId, productId),
-          eq(orders.paymentStatus, 'paid')
-        )
-      )
-      .limit(1)
-    return rows[0]
-      ? { purchased: true as const, orderId: rows[0].orders.id }
-      : { purchased: false as const, orderId: null }
+      .where(and(eq(orders.userId, userId), eq(orderItems.productId, productId)))
+      .limit(20)
+
+    const eligible = rows.find((row) => row.orders.status !== 'cancelled')
+    if (!eligible) return { purchased: false as const, orderId: null, verified: false as const }
+
+    const verified =
+      eligible.orders.paymentStatus === 'paid' ||
+      ['confirmed', 'processing', 'shipped', 'delivered'].includes(eligible.orders.status)
+
+    return {
+      purchased: true as const,
+      orderId: eligible.orders.id,
+      verified
+    }
   },
 
   async create(params: {

@@ -9,17 +9,24 @@
 //#endregion
 
 import type { H3Event } from 'h3'
+import { z } from 'zod'
 import { reviewsService } from '../../services/reviewsService'
 import {
   moderationSchema,
   reviewCommentCreateSchema,
   reviewCreateSchema,
   reviewListQuerySchema,
+  reviewReportSchema,
   reviewUpdateSchema
 } from '../../validation/review'
 import { idParamSchema } from '../../validation/common'
 import { ok, parseBody, parseParams, parseQuery } from '../../utils/parse'
 import { requireAdminUser, requireAuthUser } from '../../utils/auth'
+import { UserRole } from '../../../app/enums/user'
+
+const resolveReportSchema = z.object({
+  status: z.enum(['resolved', 'dismissed']).default('resolved')
+})
 
 export async function listReviewsHandler(event: H3Event) {
   const query = parseQuery(event, reviewListQuerySchema)
@@ -45,8 +52,54 @@ export async function updateReviewHandler(event: H3Event) {
 export async function deleteReviewHandler(event: H3Event) {
   const user = await requireAuthUser(event)
   const { id } = parseParams(event, idParamSchema)
-  const asAdmin = user.role === 'admin'
+  const asAdmin = user.role === UserRole.Admin || user.role === UserRole.SuperAdmin
   return ok(await reviewsService.remove(user.id, id, asAdmin))
+}
+
+/**
+ * @description Report a review
+ * @param {H3Event} event
+ * @returns {Promise<unknown>}
+ */
+export async function reportReviewHandler(event: H3Event) {
+  const user = await requireAuthUser(event)
+  const { id } = parseParams(event, idParamSchema)
+  const input = await parseBody(event, reviewReportSchema)
+  const report = await reviewsService.report(user.id, id, input.reason)
+  setResponseStatus(event, 201)
+  return ok(report)
+}
+
+/**
+ * @description Product review rating distribution
+ * @param {H3Event} event
+ * @returns {Promise<unknown>}
+ */
+export async function productReviewStatsHandler(event: H3Event) {
+  const { id } = parseParams(event, idParamSchema)
+  return ok(await reviewsService.productStats(id))
+}
+
+/**
+ * @description Admin list of open review reports
+ * @param {H3Event} event
+ * @returns {Promise<unknown>}
+ */
+export async function listReviewReportsHandler(event: H3Event) {
+  await requireAdminUser(event)
+  return ok(await reviewsService.listReports('open'))
+}
+
+/**
+ * @description Admin resolve/dismiss a review report
+ * @param {H3Event} event
+ * @returns {Promise<unknown>}
+ */
+export async function resolveReviewReportHandler(event: H3Event) {
+  await requireAdminUser(event)
+  const { id } = parseParams(event, idParamSchema)
+  const input = await parseBody(event, resolveReportSchema)
+  return ok(await reviewsService.resolveReport(id, input.status))
 }
 
 export async function moderateReviewHandler(event: H3Event) {
