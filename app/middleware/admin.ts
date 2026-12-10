@@ -1,12 +1,22 @@
 import { useAuthStore } from '~/stores/AuthStore'
 import type { AuthUser } from '~/interfaces/auth'
 
+/**
+ * @description Require an admin or super_admin session for the route
+ * @returns {void | ReturnType<typeof navigateTo>}
+ */
 export default defineNuxtRouteMiddleware(() => {
   const authStore = useAuthStore()
   const { loggedIn, user } = useUserSession()
 
   if (!authStore.isLoggedIn && loggedIn.value && user.value) {
-    authStore.setUser(user.value as AuthUser)
+    const value = user.value as AuthUser
+    authStore.setUser({
+      id: String(value.id),
+      email: String(value.email),
+      fullName: String(value.fullName),
+      role: value.role
+    })
   }
 
   if (!authStore.isLoggedIn && !loggedIn.value) {

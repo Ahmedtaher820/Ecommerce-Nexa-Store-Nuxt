@@ -12,6 +12,7 @@ const props = defineProps<{
     sort: string
     minPrice: string
     maxPrice: string
+    minRating?: string
   }
 }>()
 //#endregion
