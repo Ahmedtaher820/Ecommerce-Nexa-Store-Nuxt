@@ -1,0 +1,68 @@
+// https://nuxt.com/docs/api/configuration/nuxt-config
+export default defineNuxtConfig({
+  compatibilityDate: '2024-11-01',
+  srcDir: 'app',
+  devtools: { enabled: true },
+  ssr: true,
+  modules: [
+    '@nuxtjs/tailwindcss',
+    '@pinia/nuxt',
+    '@nuxtjs/i18n',
+    '@nuxt/image',
+    '@nuxt/eslint',
+    'nuxt-auth-utils'
+  ],
+  css: ['~/assets/css/main.css'],
+  imports: {
+    dirs: ['services']
+  },
+  typescript: {
+    strict: true,
+    typeCheck: false
+  },
+  runtimeConfig: {
+    session: {
+      // overridden by NUXT_SESSION_PASSWORD
+      password: ''
+    },
+    databaseUrl: process.env.DATABASE_URL || 'file:./data/nexa.db',
+    public: {
+      appName: process.env.NUXT_PUBLIC_APP_NAME || 'Nexa Store',
+      siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+    }
+  },
+  i18n: {
+    locales: [
+      { code: 'en', language: 'en-US', name: 'English', file: 'en.json', dir: 'ltr' },
+      { code: 'ar', language: 'ar-SA', name: 'العربية', file: 'ar.json', dir: 'rtl' }
+    ],
+    defaultLocale: 'en',
+    strategy: 'prefix_except_default',
+    lazy: true,
+    langDir: 'i18n/locales',
+    detectBrowserLanguage: {
+      useCookie: true,
+      cookieKey: 'nexa_locale',
+      redirectOn: 'root'
+    },
+    vueI18n: './i18n.config.ts'
+  },
+  pinia: {
+    storesDirs: ['./app/stores/**']
+  },
+  app: {
+    head: {
+      title: 'Nexa Store',
+      meta: [
+        { name: 'description', content: 'Elevate Your Style — Nexa Store' },
+        { name: 'viewport', content: 'width=device-width, initial-scale=1' }
+      ],
+      link: [
+        {
+          rel: 'stylesheet',
+          href: 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap'
+        }
+      ]
+    }
+  }
+})

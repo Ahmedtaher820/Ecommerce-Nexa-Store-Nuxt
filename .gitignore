@@ -1,0 +1,42 @@
+# Nuxt
+.nuxt
+.output
+.data
+dist
+.nitro
+.cache
+
+# Node
+node_modules
+*.log
+npm-debug.log*
+.pnpm-debug.log*
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Database
+data/*.db
+data/*.db-*
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# IDE / OS
+.idea
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Tests / coverage
+coverage
+test-results
+playwright-report
+
+# Misc
+*.local
+.turbo
