@@ -20,6 +20,7 @@ const cartService = useCartService()
 const couponService = useCouponService()
 const cartStore = useCartStore()
 const { text } = useLocalized()
+const { shippingMethodOptions, paymentMethodOptions } = useSelectOptions()
 const step = ref<1 | 2 | 3>(1)
 const addresses = ref<Array<Record<string, unknown>>>([])
 const addressId = ref('')
@@ -191,13 +192,13 @@ onMounted(async () => {
           </details>
           <div>
             <p class="mb-2 font-medium">{{ t('checkout.method') }}</p>
-            <label class="mb-2 flex gap-2 text-sm">
-              <input v-model="shippingMethod" type="radio" value="standard">
-              {{ t('checkout.standard') }} ({{ SHIPPING_RATES.standard }})
-            </label>
-            <label class="flex gap-2 text-sm">
-              <input v-model="shippingMethod" type="radio" value="express">
-              {{ t('checkout.express') }} ({{ SHIPPING_RATES.express }})
+            <label
+              v-for="option in shippingMethodOptions"
+              :key="option.value"
+              class="mb-2 flex gap-2 text-sm"
+            >
+              <input v-model="shippingMethod" type="radio" :value="option.value">
+              {{ option.label }}
             </label>
           </div>
           <AppButton @click="step = 2">{{ t('checkout.payment') }} →</AppButton>
@@ -206,13 +207,13 @@ onMounted(async () => {
         <div v-else class="space-y-4">
           <h2 class="font-display text-2xl">{{ t('checkout.paymentMethod') }}</h2>
           <p class="rounded-sm bg-tan/15 px-3 py-2 text-sm text-tan-600">{{ t('checkout.simulatedNote') }}</p>
-          <label class="mb-2 flex gap-2 text-sm">
-            <input v-model="paymentMethod" type="radio" value="simulated_card">
-            {{ t('checkout.card') }}
-          </label>
-          <label class="flex gap-2 text-sm">
-            <input v-model="paymentMethod" type="radio" value="simulated_cod">
-            {{ t('checkout.cod') }}
+          <label
+            v-for="option in paymentMethodOptions"
+            :key="option.value"
+            class="mb-2 flex gap-2 text-sm"
+          >
+            <input v-model="paymentMethod" type="radio" :value="option.value">
+            {{ option.label }}
           </label>
           <div class="flex flex-wrap items-end gap-2">
             <AppInput v-model="couponCode" :label="t('checkout.coupon')" class="flex-1" data-testid="coupon-input" />

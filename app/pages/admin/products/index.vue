@@ -19,6 +19,24 @@ const dialogOpen = ref(false)
 const editOpen = ref(false)
 const categories = ref<Array<Record<string, unknown>>>([])
 const editingId = ref('')
+
+/***************************************
+ **** Section Computed Variables  ******
+ **************************************/
+//#region Computed
+const categoryOptions = computed(() =>
+  categories.value.map((category) => ({
+    label: String(category.nameEn || ''),
+    value: String(category.id || '')
+  }))
+)
+
+const productColumns = computed(() => [
+  { key: 'nameEn', label: 'Name' },
+  { key: 'price', label: 'Price' },
+  { key: 'isActive', label: t('admin.status') }
+])
+//#endregion
 const form = reactive({
   slug: '',
   categoryId: '',
@@ -172,11 +190,7 @@ onMounted(load)
     </div>
     <AdminTable
       :loading="loading"
-      :columns="[
-        { key: 'nameEn', label: 'Name' },
-        { key: 'price', label: 'Price' },
-        { key: 'isActive', label: t('admin.status') }
-      ]"
+      :columns="productColumns"
       :rows="items"
     >
       <template #cell-price="{ row }"><FormattedCurrency :amount="Number(row.price || 0)" /></template>
@@ -211,7 +225,7 @@ onMounted(load)
         <AppSelect
           v-model="form.categoryId"
           label="Category"
-          :options="categories.map((c) => ({ label: String(c.nameEn), value: String(c.id) }))"
+          :options="categoryOptions"
         />
         <AppInput
           v-model="form.primaryImageUrl"

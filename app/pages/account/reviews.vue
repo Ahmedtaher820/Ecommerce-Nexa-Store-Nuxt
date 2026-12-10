@@ -19,6 +19,7 @@ definePageMeta({ middleware: ['auth'] })
 const { t } = useI18n()
 const authStore = useAuthStore()
 const accountService = useAccountService()
+const { ratingValueOptions } = useSelectOptions()
 const items = ref<Array<Record<string, unknown>>>([])
 const loading = ref(true)
 const editingId = ref<string | null>(null)
@@ -76,7 +77,7 @@ onMounted(load)
             <AppSelect
               :model-value="editForm.rating"
               label="Rating"
-              :options="[5,4,3,2,1].map((n) => ({ label: String(n), value: n }))"
+              :options="ratingValueOptions"
               @update:model-value="editForm.rating = Number($event)"
             />
             <div class="flex gap-3">

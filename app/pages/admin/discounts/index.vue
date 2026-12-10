@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * @description app/pages/admin/discounts/index.vue
+ * @description Admin coupon / discount management
  * @returns {void}
  */
 /***************************************
@@ -11,12 +11,39 @@
 //#endregion
 
 definePageMeta({ layout: 'admin', middleware: ['admin'] })
+
+/***************************************
+ **** Section Variables Declaration ****
+ **************************************/
+//#region Variables
 const { t } = useI18n()
 const adminService = useAdminService()
+const { couponTypeOptions } = useSelectOptions()
 const items = ref<Array<Record<string, unknown>>>([])
 const loading = ref(true)
 const form = reactive({ code: '', type: 'percent', value: 10, minSubtotal: 0 })
+//#endregion
 
+/***************************************
+ **** Section Computed Variables  ******
+ **************************************/
+//#region Computed
+const columns = computed(() => [
+  { key: 'code', label: 'Code' },
+  { key: 'type', label: 'Type' },
+  { key: 'value', label: 'Value' },
+  { key: 'isActive', label: t('admin.status') }
+])
+//#endregion
+
+/***************************************
+ **** Section Functions Declaration ****
+ **************************************/
+//#region Functions
+/**
+ * @description Load coupons
+ * @returns {Promise<void>}
+ */
 async function load() {
   loading.value = true
   try {
@@ -27,6 +54,10 @@ async function load() {
   }
 }
 
+/**
+ * @description Create a coupon from the form
+ * @returns {Promise<void>}
+ */
 async function create() {
   await adminService.createCoupon({
     code: form.code,
@@ -38,10 +69,16 @@ async function create() {
   await load()
 }
 
+/**
+ * @description Delete a coupon
+ * @param {string} id
+ * @returns {Promise<void>}
+ */
 async function remove(id: string) {
   await adminService.deleteCoupon(id)
   await load()
 }
+//#endregion
 
 onMounted(load)
 </script>
@@ -54,22 +91,14 @@ onMounted(load)
       <AppSelect
         v-model="form.type"
         label="Type"
-        :options="[
-          { label: 'Percent', value: 'percent' },
-          { label: 'Fixed', value: 'fixed' }
-        ]"
+        :options="couponTypeOptions"
       />
       <AppInput v-model="form.value" label="Value" type="number" />
       <div class="flex items-end"><AppButton type="submit">{{ t('admin.create') }}</AppButton></div>
     </form>
     <AdminTable
       :loading="loading"
-      :columns="[
-        { key: 'code', label: 'Code' },
-        { key: 'type', label: 'Type' },
-        { key: 'value', label: 'Value' },
-        { key: 'isActive', label: t('admin.status') }
-      ]"
+      :columns="columns"
       :rows="items"
     >
       <template #actions="{ row }">

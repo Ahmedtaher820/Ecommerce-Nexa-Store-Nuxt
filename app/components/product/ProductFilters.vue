@@ -12,6 +12,7 @@
 
 import type { CategoryData } from '~/interfaces/product'
 import type { ProductFilterState } from '~/composables/useFilters'
+import type { AppSelectOption } from '~/interfaces/ui'
 
 /***************************************
  **** Section Props Declaration  ******
@@ -37,6 +38,32 @@ const emit = defineEmits<{ 'update:modelValue': [ProductFilterState]; apply: [] 
 //#region Variables
 const { t } = useI18n()
 const { text } = useLocalized()
+const {
+  productSortOptions,
+  minRatingOptions,
+  availabilityOptions
+} = useSelectOptions()
+//#endregion
+
+/***************************************
+ **** Section Computed Variables  ******
+ **************************************/
+//#region Computed
+const categoryOptions = computed<AppSelectOption[]>(() => [
+  { label: t('shop.allCategories'), value: '' },
+  ...props.categories.map((category) => ({
+    label: text(category as unknown as Record<string, unknown>, 'name'),
+    value: category.id
+  }))
+])
+
+const brandOptions = computed<AppSelectOption[]>(() => [
+  { label: t('shop.allBrands'), value: '' },
+  ...(props.brands || []).map((brand) => ({
+    label: brand.label,
+    value: brand.value
+  }))
+])
 //#endregion
 
 /***************************************
@@ -70,36 +97,21 @@ function patch(partial: Partial<ProductFilterState>) {
     <AppSelect
       :model-value="modelValue.categoryId"
       :label="t('shop.category')"
-      :options="[
-        { label: t('shop.allCategories'), value: '' },
-        ...categories.map((c) => ({
-          label: text(c as unknown as Record<string, unknown>, 'name'),
-          value: c.id
-        }))
-      ]"
+      :options="categoryOptions"
       data-testid="filter-category"
       @update:model-value="patch({ categoryId: String($event) })"
     />
     <AppSelect
       :model-value="modelValue.brand"
       :label="t('shop.brand')"
-      :options="[
-        { label: t('shop.allBrands'), value: '' },
-        ...(brands || []).map((b) => ({ label: b.label, value: b.value }))
-      ]"
+      :options="brandOptions"
       data-testid="filter-brand"
       @update:model-value="patch({ brand: String($event) })"
     />
     <AppSelect
       :model-value="modelValue.sort"
       :label="t('shop.sort')"
-      :options="[
-        { label: t('shop.sortNewest'), value: 'newest' },
-        { label: t('shop.sortPriceAsc'), value: 'price_asc' },
-        { label: t('shop.sortPriceDesc'), value: 'price_desc' },
-        { label: t('shop.sortRating'), value: 'rating' },
-        { label: t('shop.sortPopularity'), value: 'popularity' }
-      ]"
+      :options="productSortOptions"
       data-testid="filter-sort"
       @update:model-value="patch({ sort: String($event) })"
     />
@@ -122,23 +134,14 @@ function patch(partial: Partial<ProductFilterState>) {
     <AppSelect
       :model-value="modelValue.minRating"
       :label="t('shop.minRating')"
-      :options="[
-        { label: t('shop.anyRating'), value: '' },
-        { label: '4+', value: '4' },
-        { label: '3+', value: '3' },
-        { label: '2+', value: '2' }
-      ]"
+      :options="minRatingOptions"
       data-testid="filter-rating"
       @update:model-value="patch({ minRating: String($event) })"
     />
     <AppSelect
       :model-value="modelValue.availability"
       :label="t('shop.availability')"
-      :options="[
-        { label: t('shop.anyAvailability'), value: '' },
-        { label: t('shop.inStock'), value: 'in_stock' },
-        { label: t('shop.outOfStock'), value: 'out_of_stock' }
-      ]"
+      :options="availabilityOptions"
       data-testid="filter-availability"
       @update:model-value="patch({ availability: String($event) })"
     />

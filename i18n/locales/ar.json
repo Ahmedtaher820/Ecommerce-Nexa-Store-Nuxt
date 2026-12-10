@@ -59,6 +59,12 @@
     "maxPrice": "أعلى سعر",
     "minRating": "الحد الأدنى للتقييم",
     "anyRating": "أي تقييم",
+    "ratingPlus": "{n}+",
+    "ratingStars": "{n} نجوم",
+    "reviewSortNewest": "الأحدث",
+    "reviewSortOldest": "الأقدم",
+    "reviewSortHighest": "الأعلى",
+    "reviewSortLowest": "الأدنى",
     "brand": "العلامة",
     "allBrands": "كل العلامات",
     "availability": "التوفر",
@@ -169,7 +175,19 @@
     "search": "بحث",
     "moderate": "مراجعة",
     "approve": "قبول",
-    "reject": "رفض"
+    "reject": "رفض",
+    "couponPercent": "نسبة",
+    "couponFixed": "مبلغ ثابت",
+    "orderStatus": {
+      "pending": "قيد الانتظار",
+      "confirmed": "مؤكد",
+      "paid": "مدفوع",
+      "processing": "قيد المعالجة",
+      "shipped": "تم الشحن",
+      "delivered": "تم التسليم",
+      "cancelled": "ملغى",
+      "refunded": "مسترد"
+    }
   },
   "common": {
     "loading": "جارٍ التحميل…",

@@ -19,6 +19,12 @@ const accountService = useAccountService()
 const authStore = useAuthStore()
 const cartStore = useCartStore()
 const { track } = useRecentlyViewed()
+const {
+  reviewSortOptions,
+  reviewRatingFilterOptions,
+  ratingValueOptions,
+  ratingStarLevels
+} = useSelectOptions()
 const selectedVariant = ref<ProductVariant | null>(null)
 const quantity = ref(1)
 const tab = ref<'description' | 'reviews' | 'shipping'>('description')
@@ -359,7 +365,7 @@ async function submitComment(reviewId: string) {
               <AppRating :value="reviewStats.averageRating" :count="reviewStats.reviewCount" show-value />
             </div>
             <div class="space-y-1 text-xs">
-              <div v-for="star in [5,4,3,2,1]" :key="star" class="flex items-center gap-2">
+              <div v-for="star in ratingStarLevels" :key="star" class="flex items-center gap-2">
                 <span class="w-4">{{ star }}</span>
                 <div class="h-2 flex-1 bg-sand-100">
                   <div
@@ -377,21 +383,13 @@ async function submitComment(reviewId: string) {
             <AppSelect
               :model-value="reviewSort"
               label="Sort"
-              :options="[
-                { label: 'Newest', value: 'newest' },
-                { label: 'Oldest', value: 'oldest' },
-                { label: 'Highest', value: 'rating_high' },
-                { label: 'Lowest', value: 'rating_low' }
-              ]"
+              :options="reviewSortOptions"
               @update:model-value="reviewSort = String($event) as typeof reviewSort"
             />
             <AppSelect
               :model-value="reviewRatingFilter === '' ? '' : reviewRatingFilter"
               label="Filter"
-              :options="[
-                { label: 'All ratings', value: '' },
-                ...[5,4,3,2,1].map((n) => ({ label: `${n} stars`, value: n }))
-              ]"
+              :options="reviewRatingFilterOptions"
               @update:model-value="reviewRatingFilter = $event === '' ? '' : Number($event)"
             />
           </div>
@@ -432,7 +430,7 @@ async function submitComment(reviewId: string) {
             <AppSelect
               :model-value="reviewForm.rating"
               :label="'Rating'"
-              :options="[5,4,3,2,1].map((n) => ({ label: String(n), value: n }))"
+              :options="ratingValueOptions"
               @update:model-value="reviewForm.rating = Number($event)"
             />
             <AppButton type="submit" data-testid="review-submit">{{ t('shop.writeReview') }}</AppButton>

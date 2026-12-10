@@ -6,7 +6,7 @@ Portfolio-quality Nuxt 3 e-commerce platform (spec v2 milestones M1–M10): bili
 
 Nexa Store is a portfolio application that shows how **Ahmed Taher** designs and ships full-stack product work: clear layering, typed contracts, bilingual UX, tests that assert real behavior, and documentation that stays next to the code.
 
-The same engineering approach appears in his other project, **restaurant-saas** ([link to be added](#) — replace this placeholder with the public repo URL). Together, the two codebases are meant to demonstrate conventions across domains (e-commerce vs restaurant SaaS), not a single one-off demo.
+The same engineering approach appears in his other project, **[restaurant-saas](https://github.com/Ahmedtaher820/restaurant-saas)**. Together, the two codebases are meant to demonstrate conventions across domains (e-commerce vs restaurant SaaS), not a single one-off demo.
 
 ## Engineering practices used
 

@@ -59,6 +59,12 @@
     "maxPrice": "Max price",
     "minRating": "Minimum rating",
     "anyRating": "Any rating",
+    "ratingPlus": "{n}+",
+    "ratingStars": "{n} stars",
+    "reviewSortNewest": "Newest",
+    "reviewSortOldest": "Oldest",
+    "reviewSortHighest": "Highest",
+    "reviewSortLowest": "Lowest",
     "brand": "Brand",
     "allBrands": "All brands",
     "availability": "Availability",
@@ -169,7 +175,19 @@
     "search": "Search",
     "moderate": "Moderate",
     "approve": "Approve",
-    "reject": "Reject"
+    "reject": "Reject",
+    "couponPercent": "Percent",
+    "couponFixed": "Fixed",
+    "orderStatus": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "paid": "Paid",
+      "processing": "Processing",
+      "shipped": "Shipped",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled",
+      "refunded": "Refunded"
+    }
   },
   "common": {
     "loading": "Loading…",
