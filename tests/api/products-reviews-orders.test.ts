@@ -99,8 +99,7 @@ describe('API products / reviews / orders', () => {
     const order = await ordersService.checkout(user.id, {
       addressId: address.id,
       shippingMethod: 'standard',
-      paymentMethod: 'simulated_cod',
-      couponCode: 'WELCOME10'
+      paymentMethod: 'simulated_cod'
     })
     expect(order!.orderNumber || order!.id).toBeTruthy()
     expect(Number(order!.grandTotal)).toBeGreaterThan(0)

@@ -24,9 +24,10 @@ Nuxt/Nitro listens on `HOST`/`PORT` (default 3000). Put TLS termination in front
 Nuxt auto-detects the Vercel Nitro preset. File SQLite (`file:./data/nexa.db`) **will not persist** on serverless — use Turso.
 
 1. Create a Turso database and copy the `libsql://…` URL + auth token.
-2. Locally (with Turso env in `.env`): `npm run db:migrate` then `npm run db:seed` once.
-3. Import the GitHub repo into Vercel.
-4. Set env vars (Production + Preview as needed):
+2. Prefer **auto bootstrap**: deploy with Turso env vars; the first request creates schema and seeds if the catalog is empty (`GET /api/health`).
+3. Optional manual seed: `npm run db:push:remote` then `npm run db:seed:remote` with Turso vars in `.env`.
+4. Import the GitHub repo into Vercel.
+5. Set env vars (Production + Preview as needed):
 
 | Variable | Notes |
 | --- | --- |
@@ -37,7 +38,7 @@ Nuxt auto-detects the Vercel Nitro preset. File SQLite (`file:./data/nexa.db`) *
 | `NUXT_PUBLIC_SITE_URL` | Public HTTPS origin |
 | `NUXT_PUBLIC_APP_NAME` | Optional branding |
 
-5. Deploy. Do not commit `.env` or rely on a `data/` directory at runtime on Vercel.
+6. Deploy. Do not commit `.env` or rely on a `data/` directory at runtime on Vercel.
 
 Connection logic lives in `server/database/connection.ts` (used by `client.ts`, Drizzle config, seed/migrate/reset).
 

@@ -40,10 +40,11 @@ export default defineNuxtPlugin(async () => {
     if (loggedIn.value && user.value) {
       authStore.setUser(toPlainUser(user.value as AuthUser))
     } else if (import.meta.client) {
+      // Guests get 200 `{ user: null }` — keeps the console clean
       try {
         const authService = useAuthService()
         const res = await authService.me()
-        authStore.setUser(toPlainUser(res.data))
+        authStore.setUser(toPlainUser(res.data?.user ?? null))
       } catch {
         authStore.resetAuthData()
       }

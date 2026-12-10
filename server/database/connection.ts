@@ -58,6 +58,13 @@ export function getLibsqlClientConfig(databaseUrl = getDatabaseUrl()): Config {
     return { url: databaseUrl, authToken }
   }
 
+  // Vercel serverless has no durable local disk — require Turso there
+  if (process.env.VERCEL === '1' || process.env.VERCEL_ENV) {
+    throw new Error(
+      'On Vercel, set DATABASE_URL to a Turso libsql:// URL and TURSO_AUTH_TOKEN. Local file SQLite is not durable on serverless.'
+    )
+  }
+
   const dbPath = resolveLocalDbPath(databaseUrl)
   mkdirSync(dirname(dbPath), { recursive: true })
   return { url: `file:${dbPath}` }

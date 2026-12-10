@@ -7,13 +7,16 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/unit/**/*.{test,spec}.ts', 'tests/api/**/*.{test,spec}.ts'],
     setupFiles: ['tests/unit/setup.ts'],
-    testTimeout: 60_000,
-    hookTimeout: 120_000,
-    // Windows agents with tight RAM: avoid forking a pool of workers (OOM / IPC closed)
+    testTimeout: 180_000,
+    hookTimeout: 180_000,
+    teardownTimeout: 60_000,
+    // One fork at a time — avoids OOM from a pool and avoids singleFork IPC timeouts after long seeds
     pool: 'forks',
+    fileParallelism: false,
     poolOptions: {
       forks: {
-        singleFork: true
+        minForks: 1,
+        maxForks: 1
       }
     }
   },

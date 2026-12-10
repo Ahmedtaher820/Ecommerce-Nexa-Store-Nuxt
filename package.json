@@ -18,6 +18,8 @@
     "db:migrate": "drizzle-kit push",
     "db:seed": "tsx scripts/reset-db.ts && drizzle-kit push --force && tsx scripts/seed.ts",
     "db:reset": "npm run db:seed",
+    "db:push:remote": "drizzle-kit push --force",
+    "db:seed:remote": "tsx scripts/seed.ts",
     "screenshots": "node scripts/capture-screenshots.mjs",
     "qa:evidence": "node scripts/capture-qa-evidence.mjs",
     "qa:lighthouse": "node scripts/run-lighthouse.mjs"

@@ -12,7 +12,7 @@ import type { H3Event } from 'h3'
 import { authService } from '../../services/authService'
 import { loginSchema, registerSchema } from '../../validation/auth'
 import { ok, parseBody } from '../../utils/parse'
-import { requireAuthUser } from '../../utils/auth'
+import { getOptionalSessionUser } from '../../utils/auth'
 
 export async function registerHandler(event: H3Event) {
   const input = await parseBody(event, registerSchema)
@@ -34,8 +34,16 @@ export async function logoutHandler(event: H3Event) {
   return ok({ success: true })
 }
 
+/**
+ * @description GET /api/auth/me — 200 with `{ user }` or `{ user: null }` for guests (no 401)
+ * @param {H3Event} event
+ * @returns {Promise<{ data: { user: unknown } }>}
+ */
 export async function meHandler(event: H3Event) {
-  const sessionUser = await requireAuthUser(event)
+  const sessionUser = await getOptionalSessionUser(event)
+  if (!sessionUser) {
+    return ok({ user: null })
+  }
   const user = await authService.getProfile(sessionUser.id)
-  return ok(user)
+  return ok({ user })
 }

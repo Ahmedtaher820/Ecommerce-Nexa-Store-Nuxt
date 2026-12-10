@@ -116,20 +116,30 @@ Nuxt/Nitro auto-detects the Vercel preset. **Do not use the local `data/` SQLite
 
 `DATABASE_AUTH_TOKEN` is accepted as an alias for `TURSO_AUTH_TOKEN`.
 
-### One-time Turso schema + seed (run locally against Turso)
+### Auto bootstrap (preferred)
+
+On cold start, the server **idempotently** ensures the Turso schema exists and, **only if the products table is empty**, seeds the 64-product demo catalog. A populated catalog is never overwritten.
+
+Check: `GET https://your-app.vercel.app/api/health` → `{ data: { ok: true, products: 64 } }`.
+
+### Manual Turso schema + seed (optional fallback)
+
+If auto-seed is skipped (e.g. function timeout on a free plan), run once locally against Turso:
 
 ```bash
 # In .env (not committed):
 # DATABASE_URL=libsql://your-db-name-your-org.turso.io
 # TURSO_AUTH_TOKEN=...
 
-npm run db:migrate   # drizzle-kit push → Turso
-npm run db:seed      # reset (SQL wipe) + push + seed against Turso
+npm run db:push:remote   # drizzle-kit push --force → Turso
+npm run db:seed:remote   # seed catalog/users against Turso (no local file wipe)
 ```
 
-Or push schema only: `npx drizzle-kit push`. Then deploy the GitHub repo on Vercel with the env vars above. Seed passwords are demo-only — change them before a public launch.
+Or the full local reset flow pointed at Turso: `npm run db:seed` (wipes that DATABASE_URL first).
 
-Runtime note: `server/database/client.ts` opens a remote client when `DATABASE_URL` starts with `libsql://` or `https://`; otherwise it uses the local file DB and never relies on writing `data/` on Vercel.
+Seed passwords are demo-only — change them before a public launch.
+
+Runtime note: `server/database/connection.ts` opens a remote client when `DATABASE_URL` starts with `libsql://` or `https://`; otherwise it uses the local file DB. On Vercel, a `file:` DATABASE_URL is rejected — Turso is required.
 
 ## Scripts
 
@@ -139,6 +149,8 @@ Runtime note: `server/database/client.ts` opens a remote client when `DATABASE_U
 | `npm run build` | Production build → `.output` |
 | `npm run preview` | Serve production build |
 | `npm run db:seed` | Reset DB, push schema, seed catalog/users (file or Turso via env) |
+| `npm run db:push:remote` | Push schema to whatever `DATABASE_URL` + `TURSO_AUTH_TOKEN` point at |
+| `npm run db:seed:remote` | Seed only (no reset) against `DATABASE_URL` |
 | `npm run db:migrate` | Push Drizzle schema (`drizzle-kit push`) |
 | `npm run test` | Vitest unit + API tests |
 | `npm run test:e2e` | Playwright E2E (expects server on `PLAYWRIGHT_BASE_URL`) |
@@ -181,10 +193,17 @@ set PLAYWRIGHT_BASE_URL=http://127.0.0.1:3001
 npm run test:e2e
 ```
 
+## Backend guide (Arabic)
+
+Full beginner-friendly backend walkthrough (API routes, database, auth, env vars, Vercel, troubleshooting) in simple Arabic:
+
+→ **[`docs/BACKEND_GUIDE.md`](docs/BACKEND_GUIDE.md)**
+
 ## Documentation
 
 | Doc | Contents |
 | --- | --- |
+| `docs/BACKEND_GUIDE.md` | Arabic backend guide for non-specialists |
 | `ARCHITECTURE.md` | Layers, Mermaid diagrams, request flow |
 | `NEXA_ARCHITECTURE_DECISIONS.md` | Decisions + deviations |
 | `API_DOCUMENTATION.md` | Endpoint catalogue |

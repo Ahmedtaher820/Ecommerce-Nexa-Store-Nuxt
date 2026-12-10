@@ -35,7 +35,7 @@ export default function useAuthService() {
     return API(`${contextPath}/logout`, { method: 'POST' })
   }
 
-  function me(): Promise<ApiSuccess<AuthUser>> {
+  function me(): Promise<ApiSuccess<{ user: AuthUser | null }>> {
     return API(`${contextPath}/me`)
   }
   //#endregion
