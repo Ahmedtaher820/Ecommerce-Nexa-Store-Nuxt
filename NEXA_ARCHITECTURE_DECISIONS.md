@@ -12,6 +12,8 @@ Living log of decisions and intentional deviations from Sumaya369 / earlier prop
 | Validation | Zod on server | Shared parse helpers; no `any` in request boundaries. |
 | i18n | `@nuxtjs/i18n` `prefix_except_default` (EN default, `/ar`) | Spec requires EN LTR + AR RTL with localized routes. |
 | UI | Tailwind + custom tokens | Match mockup cream/charcoal/bronze; no Vuetify (Sumaya-specific). |
+| Motion | `@vueuse/motion` + CSS page transitions | Spec allows Motion for Vue or GSAP; VueUse Motion is SSR-friendly, composable with Nuxt, and pairs with `prefers-reduced-motion` / `useReducedMotion`. |
+| Admin authz | `requirePermission(event, PERMISSIONS.*)` on every admin handler | Role-only `requireAdminUser` is insufficient; fine-grained RBAC matches seeded permission matrix. |
 
 ## Domain
 

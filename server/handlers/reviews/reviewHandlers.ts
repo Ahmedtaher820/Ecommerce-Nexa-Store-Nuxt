@@ -21,7 +21,8 @@ import {
 } from '../../validation/review'
 import { idParamSchema } from '../../validation/common'
 import { ok, parseBody, parseParams, parseQuery } from '../../utils/parse'
-import { requireAdminUser, requireAuthUser } from '../../utils/auth'
+import { PERMISSIONS } from '../../constants/permissions'
+import { requireAuthUser, requirePermission } from '../../utils/auth'
 import { UserRole } from '../../../app/enums/user'
 
 const resolveReportSchema = z.object({
@@ -86,7 +87,7 @@ export async function productReviewStatsHandler(event: H3Event) {
  * @returns {Promise<unknown>}
  */
 export async function listReviewReportsHandler(event: H3Event) {
-  await requireAdminUser(event)
+  await requirePermission(event, PERMISSIONS.REVIEWS_MODERATE)
   return ok(await reviewsService.listReports('open'))
 }
 
@@ -96,14 +97,14 @@ export async function listReviewReportsHandler(event: H3Event) {
  * @returns {Promise<unknown>}
  */
 export async function resolveReviewReportHandler(event: H3Event) {
-  await requireAdminUser(event)
+  await requirePermission(event, PERMISSIONS.REVIEWS_MODERATE)
   const { id } = parseParams(event, idParamSchema)
   const input = await parseBody(event, resolveReportSchema)
   return ok(await reviewsService.resolveReport(id, input.status))
 }
 
 export async function moderateReviewHandler(event: H3Event) {
-  await requireAdminUser(event)
+  await requirePermission(event, PERMISSIONS.REVIEWS_MODERATE)
   const { id } = parseParams(event, idParamSchema)
   const input = await parseBody(event, moderationSchema)
   return ok(await reviewsService.moderate(id, input.status))

@@ -1,6 +1,6 @@
-import { listCategoriesHandler } from '../../../handlers/categories/categoryHandlers'
-import { requireAdminUser } from '../../../utils/auth'
-export default defineEventHandler(async (event) => {
-  await requireAdminUser(event)
-  return listCategoriesHandler(event)
-})
+/**
+ * @description GET /api/admin/categories
+ */
+import { adminListCategoriesHandler } from '../../../handlers/categories/categoryHandlers'
+
+export default defineEventHandler((event) => adminListCategoriesHandler(event))

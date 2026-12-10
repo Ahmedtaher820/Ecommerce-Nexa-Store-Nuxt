@@ -1,5 +1,5 @@
 /**
- * @description server/handlers/admin/customerHandlers.ts
+ * @description Admin customer list handlers with RBAC
  */
 /***************************************
  **** Section Module Documentation ****
@@ -10,11 +10,12 @@
 
 import type { H3Event } from 'h3'
 import { customersService, customerListQuerySchema } from '../../services/customersService'
-import { requireAdminUser } from '../../utils/auth'
+import { PERMISSIONS } from '../../constants/permissions'
+import { requirePermission } from '../../utils/auth'
 import { ok, parseQuery } from '../../utils/parse'
 
 export async function listCustomersHandler(event: H3Event) {
-  await requireAdminUser(event)
+  await requirePermission(event, PERMISSIONS.CUSTOMERS_MANAGE)
   const query = parseQuery(event, customerListQuerySchema)
   const result = await customersService.list(query)
   return ok(result.items, result.meta)

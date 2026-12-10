@@ -104,15 +104,20 @@ useSeoMeta({
 <template>
   <div>
     <section class="relative min-h-[78vh] overflow-hidden bg-sand-100">
-      <img :src="heroImage" alt="" class="absolute inset-0 h-full w-full object-cover opacity-90" >
+      <img
+        :src="heroImage"
+        alt=""
+        class="hero-media absolute inset-0 h-full w-full object-cover opacity-90"
+      >
       <div class="absolute inset-0 bg-gradient-to-r from-cream/95 via-cream/70 to-transparent rtl:bg-gradient-to-l" />
       <div class="relative mx-auto flex min-h-[78vh] max-w-6xl items-center px-4 py-20">
-        <div class="max-w-xl">
+        <div class="hero-copy max-w-xl">
           <p class="text-xs uppercase tracking-[0.25em] text-tan">{{ t('home.heroEyebrow') }}</p>
-          <h1 class="heading-display mt-4 text-5xl md:text-7xl">{{ t('home.heroTitle') }}</h1>
+          <h1 class="heading-display mt-4 text-5xl md:text-7xl">Nexa</h1>
+          <p class="mt-2 font-display text-3xl text-charcoal/80 md:text-4xl">{{ t('home.heroTitle') }}</p>
           <p class="mt-5 max-w-md text-base text-charcoal/75">{{ t('home.backendReady') }}</p>
           <div class="mt-8 flex flex-wrap gap-3">
-            <AppButton :to="localePath('/shop')" size="lg">{{ t('home.heroCta') }} →</AppButton>
+            <AppButton :to="localePath('/shop')" size="lg">{{ t('home.heroCta') }} <span class="ms-1 inline-block rtl:rotate-180">→</span></AppButton>
             <AppButton :to="localePath('/shop')" variant="secondary" size="lg">{{ t('nav.collections') }}</AppButton>
           </div>
         </div>
@@ -135,10 +140,11 @@ useSeoMeta({
       </div>
       <div class="grid gap-4 md:grid-cols-3">
         <NuxtLink
-          v-for="category in categories"
+          v-for="(category, index) in categories"
           :key="category.id"
           :to="localePath({ path: '/shop', query: { categoryId: category.id } })"
-          class="group relative aspect-[3/4] overflow-hidden rounded-sm bg-sand-100"
+          class="reveal-card group relative aspect-[3/4] overflow-hidden rounded-sm bg-sand-100"
+          :style="{ animationDelay: `${Math.min(index, 6) * 70}ms` }"
         >
           <img
             :src="category.imageUrl || ['', '/images/categories/category-1.svg'].join('')"

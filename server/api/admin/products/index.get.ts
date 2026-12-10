@@ -1,6 +1,6 @@
-import { listProductsHandler } from '../../../handlers/products/productHandlers'
-import { requireAdminUser } from '../../../utils/auth'
-export default defineEventHandler(async (event) => {
-  await requireAdminUser(event)
-  return listProductsHandler(event)
-})
+/**
+ * @description GET /api/admin/products
+ */
+import { adminListProductsHandler } from '../../../handlers/products/productHandlers'
+
+export default defineEventHandler((event) => adminListProductsHandler(event))

@@ -17,7 +17,8 @@ import {
 } from '../../validation/product'
 import { idParamSchema, slugParamSchema } from '../../validation/common'
 import { ok, parseBody, parseParams, parseQuery } from '../../utils/parse'
-import { requireAdminUser } from '../../utils/auth'
+import { PERMISSIONS } from '../../constants/permissions'
+import { requirePermission } from '../../utils/auth'
 
 export async function listProductsHandler(event: H3Event) {
   const query = parseQuery(event, productListQuerySchema)
@@ -31,8 +32,20 @@ export async function getProductBySlugHandler(event: H3Event) {
   return ok(product)
 }
 
+/**
+ * @description Admin product list (permission-gated)
+ * @param {H3Event} event
+ * @returns {Promise<unknown>}
+ */
+export async function adminListProductsHandler(event: H3Event) {
+  await requirePermission(event, PERMISSIONS.PRODUCTS_MANAGE)
+  const query = parseQuery(event, productListQuerySchema)
+  const result = await productsService.list(query)
+  return ok(result.items, result.meta)
+}
+
 export async function createProductHandler(event: H3Event) {
-  await requireAdminUser(event)
+  await requirePermission(event, PERMISSIONS.PRODUCTS_MANAGE)
   const input = await parseBody(event, productCreateSchema)
   const product = await productsService.create(input)
   setResponseStatus(event, 201)
@@ -40,7 +53,7 @@ export async function createProductHandler(event: H3Event) {
 }
 
 export async function updateProductHandler(event: H3Event) {
-  await requireAdminUser(event)
+  await requirePermission(event, PERMISSIONS.PRODUCTS_MANAGE)
   const { id } = parseParams(event, idParamSchema)
   const input = await parseBody(event, productUpdateSchema)
   const product = await productsService.update(id, input)
@@ -53,7 +66,7 @@ export async function getRelatedProductsHandler(event: H3Event) {
 }
 
 export async function deleteProductHandler(event: H3Event) {
-  await requireAdminUser(event)
+  await requirePermission(event, PERMISSIONS.PRODUCTS_MANAGE)
   const { id } = parseParams(event, idParamSchema)
   return ok(await productsService.remove(id))
 }

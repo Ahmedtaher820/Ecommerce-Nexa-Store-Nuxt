@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * @description Root app shell with locale html attrs and page transitions
+ * @returns {void}
+ */
 /***************************************
  **** Section Variables Declaration ****
  **************************************/
@@ -13,17 +17,12 @@ const headLocale = computed(() => {
 })
 //#endregion
 
-/***************************************
- **** Section Meta Declaration  ******
- **************************************/
-//#region Meta
 useHead({
   htmlAttrs: {
     lang: () => headLocale.value.lang,
     dir: () => headLocale.value.dir
   }
 })
-//#endregion
 </script>
 
 <template>

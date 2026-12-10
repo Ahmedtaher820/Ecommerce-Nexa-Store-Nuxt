@@ -136,6 +136,28 @@ export default function useAdminService() {
     return API<ApiSuccess<{ success: boolean }>>(`/api/admin/coupons/${id}`, { method: 'DELETE' })
   }
 
+  function inventory() {
+    return API<ApiSuccess<Record<string, unknown>[]>>('/api/admin/inventory')
+  }
+
+  function adjustInventory(variantId: string, quantity: number, note?: string) {
+    return API<ApiSuccess<Record<string, unknown>>>(`/api/admin/inventory/${variantId}/adjust`, {
+      method: 'PUT',
+      body: { quantity, note }
+    })
+  }
+
+  function reviewReports() {
+    return API<ApiSuccess<Record<string, unknown>[]>>('/api/admin/review-reports')
+  }
+
+  function resolveReviewReport(id: string, status: 'resolved' | 'dismissed') {
+    return API<ApiSuccess<Record<string, unknown>>>(`/api/admin/review-reports/${id}`, {
+      method: 'PUT',
+      body: { status }
+    })
+  }
+
   return {
     overview,
     orders,
@@ -156,6 +178,10 @@ export default function useAdminService() {
     coupons,
     createCoupon,
     updateCoupon,
-    deleteCoupon
+    deleteCoupon,
+    inventory,
+    adjustInventory,
+    reviewReports,
+    resolveReviewReport
   }
 }

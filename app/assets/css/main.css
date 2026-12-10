@@ -37,6 +37,82 @@ body {
   }
 }
 
+/* Page / layout transitions (Nuxt app.pageTransition) */
+.page-enter-active,
+.page-leave-active,
+.layout-enter-active,
+.layout-leave-active {
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.page-enter-from,
+.layout-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.page-leave-to,
+.layout-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+[dir='rtl'] .page-enter-from,
+[dir='rtl'] .layout-enter-from {
+  transform: translateY(8px);
+}
+
+.hero-media {
+  animation: hero-zoom 900ms ease-out both;
+}
+
+.hero-copy {
+  animation: fade-up 650ms ease-out both;
+}
+
+.reveal-card {
+  animation: fade-up 550ms ease-out both;
+}
+
+@keyframes hero-zoom {
+  from {
+    opacity: 0.55;
+    transform: scale(1.04);
+  }
+  to {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Cart / drawer micro-interaction helpers */
+.flash-success {
+  animation: flash-success 600ms ease;
+}
+
+@keyframes flash-success {
+  0% {
+    background-color: transparent;
+  }
+  35% {
+    background-color: color-mix(in srgb, var(--color-tan) 22%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -48,5 +124,28 @@ body {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .page-enter-active,
+  .page-leave-active,
+  .layout-enter-active,
+  .layout-leave-active {
+    transition: none !important;
+  }
+
+  .page-enter-from,
+  .page-leave-to,
+  .layout-enter-from,
+  .layout-leave-to {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .hero-media,
+  .hero-copy,
+  .reveal-card,
+  .flash-success {
+    animation: none !important;
   }
 }

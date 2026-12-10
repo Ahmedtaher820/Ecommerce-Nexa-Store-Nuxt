@@ -46,12 +46,12 @@ const name = computed(() => text(props.product as unknown as Record<string, unkn
 </script>
 
 <template>
-  <article class="group">
+  <article class="group motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-translate-y-0.5">
     <NuxtLink :to="localePath(`/shop/${product.slug}`)" class="block overflow-hidden rounded-sm bg-sand-100">
       <img
         :src="image"
         :alt="name"
-        class="aspect-[4/5] w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+        class="aspect-[4/5] w-full object-cover transition duration-500 motion-safe:group-hover:scale-[1.03]"
         loading="lazy"
       >
     </NuxtLink>

@@ -101,6 +101,18 @@ export async function getPermissionsForRole(roleSlug: UserRoleValue): Promise<Pe
 }
 
 /**
+ * @description Pure permission membership check
+ * @param {PermissionKey[]} keys
+ * @param {PermissionKey} permission
+ * @returns {void}
+ */
+export function assertPermission(keys: PermissionKey[], permission: PermissionKey): void {
+  if (!keys.includes(permission)) {
+    throw forbidden(`Missing permission: ${permission}`)
+  }
+}
+
+/**
  * @description Require a specific permission for the current session user
  * @param {H3Event} event
  * @param {PermissionKey} permission
@@ -112,10 +124,9 @@ export async function requirePermission(
 ): Promise<SessionUser> {
   const user = await requireAuthUser(event)
   if (user.role === 'super_admin') return user
+  assertAdminRole(user.role)
   const keys = await getPermissionsForRole(user.role)
-  if (!keys.includes(permission)) {
-    throw forbidden(`Missing permission: ${permission}`)
-  }
+  assertPermission(keys, permission)
   return user
 }
 

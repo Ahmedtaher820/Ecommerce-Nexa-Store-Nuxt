@@ -10,10 +10,11 @@
 
 import type { H3Event } from 'h3'
 import { adminStatsService } from '../../services/adminStatsService'
-import { requireAdminUser } from '../../utils/auth'
+import { PERMISSIONS } from '../../constants/permissions'
+import { requirePermission } from '../../utils/auth'
 import { ok } from '../../utils/parse'
 
 export async function adminOverviewHandler(event: H3Event) {
-  await requireAdminUser(event)
+  await requirePermission(event, PERMISSIONS.ANALYTICS_VIEW)
   return ok(await adminStatsService.overview())
 }

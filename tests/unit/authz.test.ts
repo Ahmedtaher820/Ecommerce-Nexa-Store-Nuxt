@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { assertAdminRole, assertAdminUser, assertAuthenticated, isAdminRole } from '../../server/utils/auth'
+import {
+  assertAdminRole,
+  assertAdminUser,
+  assertAuthenticated,
+  assertPermission,
+  isAdminRole
+} from '../../server/utils/auth'
+import { PERMISSIONS, ROLE_PERMISSION_MAP } from '../../server/constants/permissions'
 
 describe('authz helpers', () => {
   it('assertAuthenticated rejects missing user', () => {
@@ -34,5 +41,25 @@ describe('authz helpers', () => {
     expect(isAdminRole('admin')).toBe(true)
     expect(isAdminRole('super_admin')).toBe(true)
     expect(isAdminRole('customer')).toBe(false)
+  })
+
+  it('assertPermission enforces permission keys', () => {
+    expect(() =>
+      assertPermission(ROLE_PERMISSION_MAP.admin, PERMISSIONS.PRODUCTS_MANAGE)
+    ).not.toThrow()
+    expect(() =>
+      assertPermission(ROLE_PERMISSION_MAP.admin, PERMISSIONS.ROLES_MANAGE)
+    ).toThrow(/Missing permission/)
+    expect(() =>
+      assertPermission(ROLE_PERMISSION_MAP.customer, PERMISSIONS.ANALYTICS_VIEW)
+    ).toThrow(/Missing permission/)
+  })
+
+  it('maps expected permissions for admin vs customer', () => {
+    expect(ROLE_PERMISSION_MAP.admin).toContain(PERMISSIONS.INVENTORY_MANAGE)
+    expect(ROLE_PERMISSION_MAP.admin).toContain(PERMISSIONS.ORDERS_MANAGE)
+    expect(ROLE_PERMISSION_MAP.admin).toContain(PERMISSIONS.REVIEWS_MODERATE)
+    expect(ROLE_PERMISSION_MAP.customer).toEqual([])
+    expect(ROLE_PERMISSION_MAP.super_admin).toContain(PERMISSIONS.ROLES_MANAGE)
   })
 })

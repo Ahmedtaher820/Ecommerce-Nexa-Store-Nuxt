@@ -28,6 +28,7 @@ const cartService = useCartService()
 const { text } = useLocalized()
 const loading = ref(false)
 const errorMessage = ref('')
+const flash = ref(false)
 //#endregion
 
 /***************************************
@@ -71,12 +72,23 @@ async function removeItem(id: string) {
 watch(open, (value) => {
   if (value) void refresh()
 })
+
+watch(
+  () => cartStore.getItemsCount,
+  () => {
+    flash.value = true
+    window.setTimeout(() => {
+      flash.value = false
+    }, 600)
+  }
+)
 //#endregion
 </script>
 
 <template>
   <AppDrawer v-model="open" :title="t('cart.title')" side="end">
     <p v-if="errorMessage" class="mb-3 text-sm text-red-600">{{ errorMessage }}</p>
+    <div :class="flash ? 'flash-success' : ''">
     <div v-if="loading" class="space-y-3">
       <AppSkeleton class-name="h-20" />
       <AppSkeleton class-name="h-20" />
@@ -102,6 +114,7 @@ watch(open, (value) => {
         <FormattedCurrency :amount="subtotal" />
       </div>
       <AppButton block :to="localePath('/checkout')" @click="open = false">{{ t('cart.checkout') }}</AppButton>
+    </div>
     </div>
   </AppDrawer>
 </template>
