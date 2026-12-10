@@ -1,7 +1,14 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { fileURLToPath } from 'node:url'
+
+const rootDir = fileURLToPath(new URL('.', import.meta.url))
+
 export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',
   srcDir: 'app',
+  // Keep server/ at repo root (Nuxt would otherwise look under app/server when srcDir is set)
+  serverDir: fileURLToPath(new URL('./server', import.meta.url)),
+  rootDir,
   devtools: { enabled: true },
   ssr: true,
   modules: [

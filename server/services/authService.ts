@@ -1,6 +1,6 @@
 import { usersRepository } from '../repositories/usersRepository'
 import type { LoginInput, RegisterInput } from '../validation/auth'
-import { hashPassword, verifyPassword } from '../utils/password'
+import { hashUserPassword, verifyUserPassword } from '../utils/passwordHash'
 import { createId } from '../utils/id'
 import { conflict, unauthorized } from '../utils/errors'
 import type { SessionUser } from '../utils/auth'
@@ -24,7 +24,7 @@ export const authService = {
     const existing = await usersRepository.findByEmail(input.email)
     if (existing) throw conflict('Email is already registered')
 
-    const passwordHash = await hashPassword(input.password)
+    const passwordHash = await hashUserPassword(input.password)
     const user = await usersRepository.create({
       id: createId(),
       email: input.email,
@@ -39,7 +39,7 @@ export const authService = {
   async login(input: LoginInput): Promise<SessionUser> {
     const user = await usersRepository.findByEmail(input.email)
     if (!user) throw unauthorized('Invalid email or password')
-    const ok = await verifyPassword(input.password, user.passwordHash)
+    const ok = await verifyUserPassword(input.password, user.passwordHash)
     if (!ok) throw unauthorized('Invalid email or password')
     return toSessionUser(user)
   },

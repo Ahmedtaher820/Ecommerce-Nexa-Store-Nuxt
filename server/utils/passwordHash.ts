@@ -7,7 +7,7 @@ const ROUNDS = 10
  * @param {string} password
  * @returns {Promise<string>}
  */
-export async function hashPassword(password: string): Promise<string> {
+export async function hashUserPassword(password: string): Promise<string> {
   return bcrypt.hash(password, ROUNDS)
 }
 
@@ -17,6 +17,6 @@ export async function hashPassword(password: string): Promise<string> {
  * @param {string} passwordHash
  * @returns {Promise<boolean>}
  */
-export async function verifyPassword(password: string, passwordHash: string): Promise<boolean> {
+export async function verifyUserPassword(password: string, passwordHash: string): Promise<boolean> {
   return bcrypt.compare(password, passwordHash)
 }
