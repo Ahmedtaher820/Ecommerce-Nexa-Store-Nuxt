@@ -1,0 +1,44 @@
+import type { H3Event } from 'h3'
+import { productsService } from '../../services/productsService'
+import {
+  productCreateSchema,
+  productListQuerySchema,
+  productUpdateSchema
+} from '../../validation/product'
+import { idParamSchema, slugParamSchema } from '../../validation/common'
+import { ok, parseBody, parseParams, parseQuery } from '../../utils/parse'
+import { requireAdminUser } from '../../utils/auth'
+
+export async function listProductsHandler(event: H3Event) {
+  const query = parseQuery(event, productListQuerySchema)
+  const result = await productsService.list(query)
+  return ok(result.items, result.meta)
+}
+
+export async function getProductBySlugHandler(event: H3Event) {
+  const { slug } = parseParams(event, slugParamSchema)
+  const product = await productsService.getBySlug(slug)
+  return ok(product)
+}
+
+export async function createProductHandler(event: H3Event) {
+  await requireAdminUser(event)
+  const input = await parseBody(event, productCreateSchema)
+  const product = await productsService.create(input)
+  setResponseStatus(event, 201)
+  return ok(product)
+}
+
+export async function updateProductHandler(event: H3Event) {
+  await requireAdminUser(event)
+  const { id } = parseParams(event, idParamSchema)
+  const input = await parseBody(event, productUpdateSchema)
+  const product = await productsService.update(id, input)
+  return ok(product)
+}
+
+export async function deleteProductHandler(event: H3Event) {
+  await requireAdminUser(event)
+  const { id } = parseParams(event, idParamSchema)
+  return ok(await productsService.remove(id))
+}
