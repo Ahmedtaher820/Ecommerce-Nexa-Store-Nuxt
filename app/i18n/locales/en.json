@@ -1,0 +1,40 @@
+{
+  "promo": {
+    "freeShipping": "Free shipping on orders over $100"
+  },
+  "nav": {
+    "home": "Home",
+    "shop": "Shop",
+    "account": "Account",
+    "admin": "Admin",
+    "cart": "Cart",
+    "wishlist": "Wishlist"
+  },
+  "footer": {
+    "tagline": "Elevate your style with quiet luxury essentials."
+  },
+  "home": {
+    "heroTitle": "Elevate Your Style",
+    "heroCta": "Shop Now",
+    "backendReady": "Backend, auth, and bilingual catalog foundation are ready."
+  },
+  "auth": {
+    "login": "Log in",
+    "register": "Create account",
+    "email": "Email",
+    "password": "Password",
+    "fullName": "Full name",
+    "logout": "Log out"
+  },
+  "admin": {
+    "dashboard": "Dashboard",
+    "products": "Products",
+    "orders": "Orders",
+    "backToStore": "Back to store",
+    "welcome": "Admin area"
+  },
+  "errors": {
+    "unauthorized": "Please log in to continue",
+    "forbidden": "You do not have permission to view this page"
+  }
+}
