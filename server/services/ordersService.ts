@@ -1,3 +1,13 @@
+/**
+ * @description server/services/ordersService.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import { ordersRepository } from '../repositories/ordersRepository'
 import { cartRepository } from '../repositories/cartRepository'
 import { addressesRepository } from '../repositories/addressesRepository'

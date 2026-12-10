@@ -1,3 +1,13 @@
+/**
+ * @description server/handlers/orders/orderHandlers.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import type { H3Event } from 'h3'
 import { ordersService } from '../../services/ordersService'
 import { checkoutSchema, orderListQuerySchema, orderStatusUpdateSchema } from '../../validation/order'

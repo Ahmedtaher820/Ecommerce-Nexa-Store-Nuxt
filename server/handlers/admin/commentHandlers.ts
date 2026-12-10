@@ -1,3 +1,13 @@
+/**
+ * @description server/handlers/admin/commentHandlers.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import type { H3Event } from 'h3'
 import { count, desc, eq } from 'drizzle-orm'
 import { useDb } from '../../database/client'

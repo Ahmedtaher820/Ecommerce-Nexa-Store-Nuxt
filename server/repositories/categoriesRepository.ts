@@ -1,3 +1,13 @@
+/**
+ * @description server/repositories/categoriesRepository.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import { and, count, desc, eq, like, or } from 'drizzle-orm'
 import { useDb } from '../database/client'
 import { categories, type Category } from '../database/schema'

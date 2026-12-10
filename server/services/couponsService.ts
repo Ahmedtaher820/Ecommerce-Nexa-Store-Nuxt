@@ -1,3 +1,13 @@
+/**
+ * @description server/services/couponsService.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import { couponsRepository } from '../repositories/couponsRepository'
 import type { CouponCreateInput, CouponUpdateInput } from '../validation/coupon'
 import { conflict, notFound } from '../utils/errors'

@@ -1,4 +1,15 @@
 <script setup lang="ts">
+/**
+ * @description app/components/shared/AppPagination.vue
+ * @returns {void}
+ */
+/***************************************
+ **** Section Documentation ***********
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import type { AppPaginationProps } from '~/interfaces/ui'
 /***************************************
  **** Section Props Declaration  ******

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * @description Search results page powered by product list API `q` filter
+ * @description Search results with SSR initial fetch and recent searches
  * @returns {void}
  */
 import type { ProductCardData } from '~/interfaces/product'
@@ -13,9 +13,30 @@ const { t } = useI18n()
 const route = useRoute()
 const localePath = useLocalePath()
 const productService = useProductService()
+const { items: recent, add, clear } = useRecentSearches()
 const q = ref(String(route.query.q || ''))
-const loading = ref(false)
-const products = ref<ProductCardData[]>([])
+//#endregion
+
+/***************************************
+ **** Section Async Data Declaration ***
+ **************************************/
+//#region Async Data
+const { data: productsRes, pending } = await useAsyncData(
+  () => `search-${String(route.query.q || '')}`,
+  async () => {
+    const query = String(route.query.q || '').trim()
+    if (!query) return { data: [] as ProductCardData[] }
+    return productService.list({ q: query, pageSize: 24 })
+  },
+  { watch: [() => route.query.q] }
+)
+//#endregion
+
+/***************************************
+ **** Section Computed Variables  ******
+ **************************************/
+//#region Computed
+const products = computed(() => (productsRes.value?.data || []) as ProductCardData[])
 //#endregion
 
 /***************************************
@@ -23,29 +44,32 @@ const products = ref<ProductCardData[]>([])
  **************************************/
 //#region Functions
 /**
- * @description Run search against the products API
+ * @description Navigate to search results for the current query
  * @returns {Promise<void>}
  */
 async function search(): Promise<void> {
-  loading.value = true
-  try {
-    await navigateTo(localePath({ path: '/search', query: { q: q.value || undefined } }))
-    const res = await productService.list({ q: q.value || undefined, pageSize: 24 })
-    products.value = res.data || []
-  } finally {
-    loading.value = false
-  }
+  const value = q.value.trim()
+  if (value) add(value)
+  await navigateTo(localePath({ path: '/search', query: { q: value || undefined } }))
+}
+
+/**
+ * @description Re-run a recent search term
+ * @param {string} term
+ * @returns {Promise<void>}
+ */
+async function runRecent(term: string): Promise<void> {
+  q.value = term
+  await search()
 }
 //#endregion
 
-/***************************************
- **** Section Lifecycle Hooks  *********
- **************************************/
-//#region Lifecycle Hooks
-onMounted(async () => {
-  if (q.value) await search()
-})
-//#endregion
+watch(
+  () => route.query.q,
+  (value) => {
+    q.value = String(value || '')
+  }
+)
 </script>
 
 <template>
@@ -55,7 +79,22 @@ onMounted(async () => {
       <AppInput v-model="q" :placeholder="t('shop.searchPlaceholder')" class="flex-1" />
       <AppButton type="submit">{{ t('nav.search') }}</AppButton>
     </form>
-    <div v-if="loading" class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+
+    <div v-if="recent.length" class="mt-4 flex flex-wrap items-center gap-2 text-sm">
+      <span class="text-charcoal/50">Recent:</span>
+      <button
+        v-for="term in recent"
+        :key="term"
+        type="button"
+        class="rounded-sm border border-sand-200 px-2 py-1 hover:border-tan"
+        @click="runRecent(term)"
+      >
+        {{ term }}
+      </button>
+      <button type="button" class="underline" @click="clear">Clear</button>
+    </div>
+
+    <div v-if="pending" class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
       <AppSkeleton v-for="n in 4" :key="n" class-name="aspect-[4/5]" />
     </div>
     <AppEmptyState

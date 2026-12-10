@@ -1,4 +1,15 @@
 <script setup lang="ts">
+/**
+ * @description app/components/shared/AppDialog.vue
+ * @returns {void}
+ */
+/***************************************
+ **** Section Documentation ***********
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import type { AppDialogProps } from '~/interfaces/ui'
 /***************************************
  **** Section Props Declaration  ******

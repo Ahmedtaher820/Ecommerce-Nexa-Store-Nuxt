@@ -1,3 +1,13 @@
+/**
+ * @description server/services/wishlistService.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import { wishlistRepository } from '../repositories/wishlistRepository'
 import { productsRepository } from '../repositories/productsRepository'
 import { notFound } from '../utils/errors'

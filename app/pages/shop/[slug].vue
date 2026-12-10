@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * @description Product details page with SSR fetch, gallery zoom, recently viewed tracking
+ * @returns {void}
+ */
 import type { ProductCardData, ProductDetails, ProductVariant } from '~/interfaces/product'
 
 /***************************************
@@ -14,10 +18,7 @@ const cartService = useCartService()
 const accountService = useAccountService()
 const authStore = useAuthStore()
 const cartStore = useCartStore()
-const loading = ref(true)
-const product = ref<ProductDetails | null>(null)
-const related = ref<ProductCardData[]>([])
-const reviews = ref<Array<Record<string, unknown>>>([])
+const { track } = useRecentlyViewed()
 const selectedVariant = ref<ProductVariant | null>(null)
 const quantity = ref(1)
 const tab = ref<'description' | 'reviews' | 'shipping'>('description')
@@ -25,12 +26,36 @@ const reviewForm = reactive({ rating: 5, title: '', body: '' })
 const message = ref('')
 const errorMessage = ref('')
 const adding = ref(false)
+const reviews = ref<Array<Record<string, unknown>>>([])
+//#endregion
+
+/***************************************
+ **** Section Async Data Declaration ***
+ **************************************/
+//#region Async Data
+const { data: detailRes, pending: loading, error } = await useAsyncData(
+  () => `product-${String(route.params.slug)}`,
+  async () => {
+    const slug = String(route.params.slug)
+    const [productRes, relatedRes] = await Promise.all([
+      productService.bySlug(slug),
+      productService.related(slug)
+    ])
+    return {
+      product: productRes.data as ProductDetails,
+      related: (relatedRes.data || []) as ProductCardData[]
+    }
+  },
+  { watch: [() => route.params.slug] }
+)
 //#endregion
 
 /***************************************
  **** Section Computed Variables  ******
  **************************************/
 //#region Computed
+const product = computed(() => detailRes.value?.product || null)
+const related = computed(() => detailRes.value?.related || [])
 const name = computed(() =>
   product.value ? text(product.value as unknown as Record<string, unknown>, 'name') : ''
 )
@@ -49,32 +74,35 @@ const colors = computed(() => {
 const price = computed(() => selectedVariant.value?.priceOverride || product.value?.price || 0)
 //#endregion
 
+watch(
+  product,
+  async (value) => {
+    selectedVariant.value = value?.variants?.[0] || null
+    if (value) {
+      track(value)
+      try {
+        const reviewRes = await accountService.reviews({ productId: value.id, status: 'approved' })
+        reviews.value = reviewRes.data || []
+      } catch {
+        reviews.value = []
+      }
+    }
+  },
+  { immediate: true }
+)
+
+watch(
+  error,
+  (value) => {
+    errorMessage.value = value ? t('errors.generic') : ''
+  },
+  { immediate: true }
+)
+
 /***************************************
  **** Section Functions Declaration ****
  **************************************/
 //#region Functions
-async function load() {
-  loading.value = true
-  errorMessage.value = ''
-  try {
-    const slug = String(route.params.slug)
-    const [productRes, relatedRes] = await Promise.all([
-      productService.bySlug(slug),
-      productService.related(slug)
-    ])
-    product.value = productRes.data
-    related.value = relatedRes.data || []
-    selectedVariant.value = product.value?.variants?.[0] || null
-    if (product.value?.id) {
-      const reviewRes = await accountService.reviews({ productId: product.value.id, status: 'approved' })
-      reviews.value = reviewRes.data || []
-    }
-  } catch (error: unknown) {
-    errorMessage.value = error instanceof Error ? error.message : t('errors.generic')
-  } finally {
-    loading.value = false
-  }
-}
 
 async function addToCart() {
   if (!authStore.isLoggedIn) {
@@ -136,18 +164,6 @@ async function submitReview() {
 }
 //#endregion
 
-/***************************************
- **** Section Lifecycle Hooks  *********
- **************************************/
-//#region Lifecycle Hooks
-watch(
-  () => route.params.slug,
-  () => {
-    void load()
-  },
-  { immediate: true }
-)
-//#endregion
 </script>
 
 <template>

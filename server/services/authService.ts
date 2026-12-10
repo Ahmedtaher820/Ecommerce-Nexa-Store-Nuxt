@@ -1,3 +1,13 @@
+/**
+ * @description server/services/authService.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import { usersRepository } from '../repositories/usersRepository'
 import type { LoginInput, RegisterInput } from '../validation/auth'
 import { hashUserPassword, verifyUserPassword } from '../utils/passwordHash'

@@ -1,4 +1,15 @@
 <script setup lang="ts">
+/**
+ * @description app/pages/account/addresses.vue
+ * @returns {void}
+ */
+/***************************************
+ **** Section Documentation ***********
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 definePageMeta({ middleware: ['auth'] })
 const { t } = useI18n()
 const accountService = useAccountService()

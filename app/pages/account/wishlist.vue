@@ -1,4 +1,15 @@
 <script setup lang="ts">
+/**
+ * @description app/pages/account/wishlist.vue
+ * @returns {void}
+ */
+/***************************************
+ **** Section Documentation ***********
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import type { ProductCardData } from '~/interfaces/product'
 definePageMeta({ middleware: ['auth'] })
 const { t } = useI18n()

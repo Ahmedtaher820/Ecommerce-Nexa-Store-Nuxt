@@ -3,8 +3,8 @@ import type { CategoryData, ProductCardData, ProductDetails } from '~/interfaces
 import { buildProductQuery } from '~/utils/formatMoney'
 
 /**
- * @description Catalog HTTP service for products and categories
- * @returns {{ list: Function, bySlug: Function, related: Function, categories: Function }}
+ * @description Catalog HTTP service for products, categories, and search suggestions
+ * @returns {{ list: Function, bySlug: Function, related: Function, categories: Function, suggest: Function }}
  */
 export default function useProductService() {
   /***************************************
@@ -55,7 +55,26 @@ export default function useProductService() {
   function categories() {
     return API<ApiSuccess<CategoryData[]>>('/api/categories')
   }
+
+  /**
+   * @description Debounced search suggestions for products and categories
+   * @param {string} q
+   * @returns {Promise<ApiSuccess<{ products: ProductCardData[], categories: CategoryData[] }>>}
+   */
+  function suggest(q: string) {
+    return API<
+      ApiSuccess<{ products: ProductCardData[]; categories: CategoryData[] }>
+    >('/api/search/suggest', { query: { q } })
+  }
+
+  /**
+   * @description Home testimonials from approved reviews
+   * @returns {Promise<ApiSuccess<Array<Record<string, unknown>>>>}
+   */
+  function testimonials() {
+    return API<ApiSuccess<Array<Record<string, unknown>>>>('/api/testimonials')
+  }
   //#endregion
 
-  return { list, bySlug, related, categories }
+  return { list, bySlug, related, categories, suggest, testimonials }
 }

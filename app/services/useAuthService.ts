@@ -1,3 +1,13 @@
+/**
+ * @description app/services/useAuthService.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import type { ApiSuccess, AuthUser, LoginFormData, RegisterFormData } from '~/interfaces/auth'
 
 export default function useAuthService() {

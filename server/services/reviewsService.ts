@@ -1,3 +1,13 @@
+/**
+ * @description server/services/reviewsService.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import { reviewsRepository } from '../repositories/reviewsRepository'
 import { productsRepository } from '../repositories/productsRepository'
 import { ordersRepository } from '../repositories/ordersRepository'

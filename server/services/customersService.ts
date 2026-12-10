@@ -1,3 +1,13 @@
+/**
+ * @description server/services/customersService.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import { and, count, eq, like, or } from 'drizzle-orm'
 import { useDb } from '../database/client'
 import { users } from '../database/schema'

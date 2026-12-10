@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * @description Storefront home — hero, services, collections, featured/trending/new arrivals, newsletter
+ * @description Storefront home with SSR catalog sections, testimonials, and newsletter POST
  * @returns {void}
  */
 import type { CategoryData, ProductCardData } from '~/interfaces/product'
@@ -9,20 +9,51 @@ import type { CategoryData, ProductCardData } from '~/interfaces/product'
  **** Section Variables Declaration ****
  **************************************/
 //#region Variables
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const localePath = useLocalePath()
 const { text } = useLocalized()
 const productService = useProductService()
-const loading = ref(true)
-const featured = ref<ProductCardData[]>([])
-const trending = ref<ProductCardData[]>([])
-const newArrivals = ref<ProductCardData[]>([])
-const categories = ref<CategoryData[]>([])
+const newsletterService = useNewsletterService()
 const newsletterEmail = ref('')
-const newsletterDone = ref(false)
-// Public asset paths must stay as template literals — Vite must not resolve them as modules
+const newsletterMessage = ref('')
+const newsletterError = ref('')
+const newsletterLoading = ref(false)
 const heroImage = ['', '/images/products/product-01.svg'].join('')
 const offerImage = ['', '/images/products/product-16.svg'].join('')
+const { items: recentlyViewed, load: loadRecent } = useRecentlyViewed()
+//#endregion
+
+/***************************************
+ **** Section Async Data Declaration ***
+ **************************************/
+//#region Async Data
+const { data: homeData, pending } = await useAsyncData('home-catalog', async () => {
+  const [featuredRes, trendingRes, newRes, categoriesRes, testimonialsRes] = await Promise.all([
+    productService.list({ featured: true, pageSize: 4 }),
+    productService.list({ trending: true, pageSize: 4 }),
+    productService.list({ pageSize: 4, sort: 'newest' }),
+    productService.categories(),
+    productService.testimonials()
+  ])
+  return {
+    featured: (featuredRes.data || []) as ProductCardData[],
+    trending: (trendingRes.data || []) as ProductCardData[],
+    newArrivals: (newRes.data || []) as ProductCardData[],
+    categories: ((categoriesRes.data || []) as CategoryData[]).slice(0, 3),
+    testimonials: testimonialsRes.data || []
+  }
+})
+//#endregion
+
+/***************************************
+ **** Section Computed Variables  ******
+ **************************************/
+//#region Computed
+const featured = computed(() => homeData.value?.featured || [])
+const trending = computed(() => homeData.value?.trending || [])
+const newArrivals = computed(() => homeData.value?.newArrivals || [])
+const categories = computed(() => homeData.value?.categories || [])
+const testimonials = computed(() => homeData.value?.testimonials || [])
 //#endregion
 
 /***************************************
@@ -30,12 +61,25 @@ const offerImage = ['', '/images/products/product-16.svg'].join('')
  **************************************/
 //#region Functions
 /**
- * @description Local newsletter subscribe stub (persists via future API)
- * @returns {void}
+ * @description Subscribe via newsletter API with validation feedback
+ * @returns {Promise<void>}
  */
-function subscribeNewsletter(): void {
-  if (!newsletterEmail.value.includes('@')) return
-  newsletterDone.value = true
+async function subscribeNewsletter(): Promise<void> {
+  newsletterError.value = ''
+  newsletterMessage.value = ''
+  newsletterLoading.value = true
+  try {
+    await newsletterService.subscribe({
+      email: newsletterEmail.value,
+      locale: locale.value === 'ar' ? 'ar' : 'en'
+    })
+    newsletterMessage.value = 'Subscribed successfully'
+    newsletterEmail.value = ''
+  } catch (error: unknown) {
+    newsletterError.value = error instanceof Error ? error.message : t('errors.generic')
+  } finally {
+    newsletterLoading.value = false
+  }
 }
 //#endregion
 
@@ -43,22 +87,7 @@ function subscribeNewsletter(): void {
  **** Section Lifecycle Hooks  *********
  **************************************/
 //#region Lifecycle Hooks
-onMounted(async () => {
-  try {
-    const [featuredRes, trendingRes, newRes, categoriesRes] = await Promise.all([
-      productService.list({ featured: true, pageSize: 4 }),
-      productService.list({ trending: true, pageSize: 4 }),
-      productService.list({ pageSize: 4, sort: 'newest' }),
-      productService.categories()
-    ])
-    featured.value = featuredRes.data || []
-    trending.value = trendingRes.data || []
-    newArrivals.value = newRes.data || []
-    categories.value = (categoriesRes.data || []).slice(0, 3)
-  } finally {
-    loading.value = false
-  }
-})
+onMounted(() => loadRecent())
 //#endregion
 
 /***************************************
@@ -112,7 +141,7 @@ useSeoMeta({
           class="group relative aspect-[3/4] overflow-hidden rounded-sm bg-sand-100"
         >
           <img
-            :src="category.imageUrl || '/images/categories/category-1.svg'"
+            :src="category.imageUrl || ['', '/images/categories/category-1.svg'].join('')"
             :alt="text(category as unknown as Record<string, unknown>, 'name')"
             class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
           >
@@ -137,7 +166,7 @@ useSeoMeta({
 
     <section class="mx-auto max-w-6xl px-4 py-16">
       <h2 class="heading-display mb-8 text-3xl md:text-4xl">{{ t('home.featured') }}</h2>
-      <div v-if="loading" class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <div v-if="pending" class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <AppSkeleton v-for="n in 4" :key="n" class-name="aspect-[4/5]" />
       </div>
       <div v-else class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -161,15 +190,41 @@ useSeoMeta({
       </div>
     </section>
 
+    <section v-if="recentlyViewed.length" class="border-t border-sand-200 bg-cream-50">
+      <div class="mx-auto max-w-6xl px-4 py-16">
+        <h2 class="heading-display mb-8 text-3xl">Recently viewed</h2>
+        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <ProductCard v-for="product in recentlyViewed" :key="product.id" :product="product" />
+        </div>
+      </div>
+    </section>
+
+    <section v-if="testimonials.length" class="mx-auto max-w-6xl px-4 py-16">
+      <h2 class="heading-display mb-8 text-3xl">Testimonials</h2>
+      <div class="grid gap-6 md:grid-cols-3">
+        <article
+          v-for="item in testimonials"
+          :key="String(item.id)"
+          class="rounded-sm border border-sand-200 bg-cream-50 p-5"
+        >
+          <AppRating :value="Number(item.rating || 0)" />
+          <p class="mt-3 font-medium">{{ item.title }}</p>
+          <p class="mt-2 text-sm text-charcoal/70">{{ item.body }}</p>
+          <p class="mt-4 text-xs uppercase tracking-widest text-charcoal/40">{{ item.authorName }}</p>
+        </article>
+      </div>
+    </section>
+
     <section class="border-t border-sand-200 bg-cream px-4 py-16">
       <div class="mx-auto max-w-xl text-center">
         <h2 class="heading-display text-3xl">Newsletter</h2>
         <p class="mt-3 text-sm text-charcoal/70">{{ t('footer.tagline') }}</p>
-        <form v-if="!newsletterDone" class="mt-6 flex gap-3" @submit.prevent="subscribeNewsletter">
-          <AppInput v-model="newsletterEmail" type="email" placeholder="you@email.com" class="flex-1" />
-          <AppButton type="submit">Join</AppButton>
+        <form class="mt-6 flex gap-3" @submit.prevent="subscribeNewsletter">
+          <AppInput v-model="newsletterEmail" type="email" placeholder="you@email.com" class="flex-1" required />
+          <AppButton type="submit" :loading="newsletterLoading">Join</AppButton>
         </form>
-        <p v-else class="mt-6 text-sm text-emerald-700">Thanks for joining.</p>
+        <p v-if="newsletterMessage" class="mt-3 text-sm text-emerald-700">{{ newsletterMessage }}</p>
+        <p v-if="newsletterError" class="mt-3 text-sm text-red-600">{{ newsletterError }}</p>
       </div>
     </section>
   </div>

@@ -1,3 +1,13 @@
+/**
+ * @description server/handlers/auth/authHandlers.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import type { H3Event } from 'h3'
 import { authService } from '../../services/authService'
 import { loginSchema, registerSchema } from '../../validation/auth'

@@ -1,3 +1,13 @@
+/**
+ * @description server/handlers/cart/cartHandlers.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import type { H3Event } from 'h3'
 import { cartService } from '../../services/cartService'
 import { cartAddSchema, cartUpdateQtySchema } from '../../validation/cart'

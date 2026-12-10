@@ -1,3 +1,13 @@
+/**
+ * @description server/handlers/wishlist/wishlistHandlers.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import type { H3Event } from 'h3'
 import { wishlistService } from '../../services/wishlistService'
 import { wishlistToggleSchema } from '../../validation/wishlist'

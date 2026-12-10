@@ -1,5 +1,11 @@
 <script setup lang="ts">
+/**
+ * @description Product image gallery with thumbnails and click-to-zoom dialog
+ * @param {ProductGalleryProps} props
+ * @returns {void}
+ */
 import type { ProductGalleryProps } from '~/interfaces/product'
+
 /***************************************
  **** Section Props Declaration  ******
  **************************************/
@@ -12,6 +18,7 @@ const props = defineProps<ProductGalleryProps>()
  **************************************/
 //#region Variables
 const active = ref(0)
+const zoomOpen = ref(false)
 //#endregion
 
 /***************************************
@@ -24,16 +31,21 @@ const sorted = computed(() =>
 const current = computed(
   () =>
     sorted.value[active.value]?.url ||
-    'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=1200'
+    ['', '/images/products/product-01.svg'].join('')
 )
 //#endregion
 </script>
 
 <template>
   <div>
-    <div class="overflow-hidden rounded-sm bg-sand-100">
-      <img :src="current" :alt="alt" class="aspect-[4/5] w-full object-cover" >
-    </div>
+    <button
+      type="button"
+      class="block w-full overflow-hidden rounded-sm bg-sand-100"
+      :aria-label="'Zoom image'"
+      @click="zoomOpen = true"
+    >
+      <img :src="current" :alt="alt" class="aspect-[4/5] w-full object-cover transition hover:scale-[1.02]" >
+    </button>
     <div v-if="sorted.length > 1" class="mt-3 flex gap-2 overflow-x-auto">
       <button
         v-for="(img, index) in sorted"
@@ -46,5 +58,9 @@ const current = computed(
         <img :src="img.url" :alt="alt" class="h-full w-full object-cover" >
       </button>
     </div>
+
+    <AppDialog v-model="zoomOpen" :title="alt" size="lg">
+      <img :src="current" :alt="alt" class="max-h-[70vh] w-full object-contain" >
+    </AppDialog>
   </div>
 </template>

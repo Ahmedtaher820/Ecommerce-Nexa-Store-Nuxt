@@ -1,3 +1,13 @@
+/**
+ * @description server/handlers/categories/categoryHandlers.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import type { H3Event } from 'h3'
 import { categoriesService } from '../../services/categoriesService'
 import {

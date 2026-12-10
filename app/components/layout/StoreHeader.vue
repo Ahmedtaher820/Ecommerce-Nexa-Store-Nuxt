@@ -1,4 +1,15 @@
 <script setup lang="ts">
+/**
+ * @description app/components/layout/StoreHeader.vue
+ * @returns {void}
+ */
+/***************************************
+ **** Section Documentation ***********
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 /***************************************
  **** Section Variables Declaration ****
  **************************************/
@@ -57,7 +68,8 @@ async function logout() {
           <button type="button" class="hidden text-xs uppercase tracking-widest md:inline" @click="switchLocale">
             {{ locale === 'en' ? 'AR' : 'EN' }}
           </button>
-          <NuxtLink :to="localePath('/search')" :aria-label="t('nav.search')">⌕</NuxtLink>
+          <SearchSuggest />
+          <NuxtLink class="md:hidden" :to="localePath('/search')" :aria-label="t('nav.search')">⌕</NuxtLink>
           <NuxtLink :to="localePath(authStore.isLoggedIn ? '/account' : '/login')" :aria-label="t('nav.account')">
             ○
           </NuxtLink>

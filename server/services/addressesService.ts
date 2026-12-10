@@ -1,3 +1,13 @@
+/**
+ * @description server/services/addressesService.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import { addressesRepository } from '../repositories/addressesRepository'
 import type { AddressCreateInput, AddressUpdateInput } from '../validation/address'
 import { notFound } from '../utils/errors'

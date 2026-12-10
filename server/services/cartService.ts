@@ -1,3 +1,13 @@
+/**
+ * @description server/services/cartService.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import { cartRepository } from '../repositories/cartRepository'
 import { productsRepository } from '../repositories/productsRepository'
 import type { CartAddInput } from '../validation/cart'

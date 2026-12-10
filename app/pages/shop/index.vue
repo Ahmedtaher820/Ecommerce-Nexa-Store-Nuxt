@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * @description Product listing with URL-synced filters, pagination, skeletons, empty state
+ * @description Product listing with SSR initial fetch, URL-synced filters, mobile filter drawer
  * @returns {void}
  */
 import type { CategoryData, ProductCardData } from '~/interfaces/product'
@@ -15,11 +15,53 @@ const route = useRoute()
 const localePath = useLocalePath()
 const productService = useProductService()
 const { filters, toQuery, fromQuery, clear, activeCount } = useFilters()
-const { page, totalPages, setMeta, setPage } = usePagination()
-const loading = ref(true)
-const products = ref<ProductCardData[]>([])
-const categories = ref<CategoryData[]>([])
-const total = ref(0)
+const mobileFiltersOpen = ref(false)
+
+fromQuery(route.query as Record<string, unknown>)
+
+/**
+ * @description Build list params from the current route query
+ * @returns {Parameters<ReturnType<typeof useProductService>['list']>[0]}
+ */
+function listParamsFromRoute() {
+  const q = route.query
+  return {
+    page: Number(q.page || 1),
+    pageSize: 9,
+    q: q.q ? String(q.q) : undefined,
+    categoryId: q.categoryId ? String(q.categoryId) : undefined,
+    sort: q.sort ? String(q.sort) : undefined,
+    minPrice: q.minPrice ? Number(q.minPrice) : undefined,
+    maxPrice: q.maxPrice ? Number(q.maxPrice) : undefined
+  }
+}
+//#endregion
+
+/***************************************
+ **** Section Async Data Declaration ***
+ **************************************/
+//#region Async Data
+const { data: categoriesRes } = await useAsyncData('shop-categories', () =>
+  productService.categories()
+)
+
+const { data: productsRes, pending } = await useAsyncData(
+  () => `shop-products-${JSON.stringify(route.query)}`,
+  () => productService.list(listParamsFromRoute()),
+  { watch: [() => route.query] }
+)
+//#endregion
+
+/***************************************
+ **** Section Computed Variables  ******
+ **************************************/
+//#region Computed
+const categories = computed(() => (categoriesRes.value?.data || []) as CategoryData[])
+const products = computed(() => (productsRes.value?.data || []) as ProductCardData[])
+const meta = computed(() => (productsRes.value?.meta || null) as PaginationMeta | null)
+const total = computed(() => meta.value?.total || 0)
+const page = computed(() => meta.value?.page || Number(route.query.page || 1))
+const totalPages = computed(() => meta.value?.totalPages || 1)
 //#endregion
 
 /***************************************
@@ -27,45 +69,17 @@ const total = ref(0)
  **************************************/
 //#region Functions
 /**
- * @description Load products for the current filter/page state
- * @returns {Promise<void>}
- */
-async function load(): Promise<void> {
-  loading.value = true
-  try {
-    const res = await productService.list({
-      page: page.value,
-      pageSize: 9,
-      q: filters.q || undefined,
-      categoryId: filters.categoryId || undefined,
-      sort: filters.sort || undefined,
-      minPrice: filters.minPrice ? Number(filters.minPrice) : undefined,
-      maxPrice: filters.maxPrice ? Number(filters.maxPrice) : undefined
-    })
-    products.value = res.data || []
-    const meta = res.meta as PaginationMeta | undefined
-    if (meta) {
-      setMeta(meta)
-      total.value = meta.total
-    }
-  } finally {
-    loading.value = false
-  }
-}
-
-/**
- * @description Apply filters to the URL and reload
+ * @description Apply filters to the URL (SSR/watch reload via useAsyncData)
  * @returns {Promise<void>}
  */
 async function applyFilters(): Promise<void> {
-  setPage(1)
+  mobileFiltersOpen.value = false
   await navigateTo(
     localePath({
       path: '/shop',
-      query: { ...toQuery(), page: String(page.value) }
+      query: { ...toQuery(), page: '1' }
     })
   )
-  await load()
 }
 
 /**
@@ -83,29 +97,21 @@ async function clearFilters(): Promise<void> {
  * @returns {Promise<void>}
  */
 async function onPage(next: number): Promise<void> {
-  setPage(next)
   await navigateTo(
     localePath({
       path: '/shop',
-      query: { ...route.query, page: String(page.value) }
+      query: { ...route.query, page: String(next) }
     })
   )
-  await load()
 }
 //#endregion
 
-/***************************************
- **** Section Lifecycle Hooks  *********
- **************************************/
-//#region Lifecycle Hooks
-onMounted(async () => {
-  fromQuery(route.query as Record<string, unknown>)
-  if (route.query.page) setPage(Number(route.query.page))
-  const cats = await productService.categories()
-  categories.value = cats.data || []
-  await load()
-})
-//#endregion
+watch(
+  () => route.query,
+  () => {
+    fromQuery(route.query as Record<string, unknown>)
+  }
+)
 </script>
 
 <template>
@@ -113,26 +119,34 @@ onMounted(async () => {
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
         <h1 class="heading-display text-4xl md:text-5xl">{{ t('shop.title') }}</h1>
-        <p v-if="!loading" class="mt-2 text-sm text-charcoal/60">{{ total }} products</p>
+        <p class="mt-2 text-sm text-charcoal/60">{{ total }} products</p>
       </div>
-      <button
-        v-if="activeCount"
-        type="button"
-        class="text-sm underline"
-        @click="clearFilters"
-      >
-        Clear filters ({{ activeCount }})
-      </button>
+      <div class="flex items-center gap-3">
+        <button
+          v-if="activeCount"
+          type="button"
+          class="text-sm underline"
+          @click="clearFilters"
+        >
+          Clear filters ({{ activeCount }})
+        </button>
+        <AppButton class="lg:hidden" variant="secondary" size="sm" @click="mobileFiltersOpen = true">
+          {{ t('shop.applyFilters') }}
+        </AppButton>
+      </div>
     </div>
+
     <div class="mt-8 grid gap-8 lg:grid-cols-[260px_1fr]">
-      <ProductFilters
-        :model-value="filters"
-        :categories="categories"
-        @update:model-value="Object.assign(filters, $event)"
-        @apply="applyFilters"
-      />
+      <div class="hidden lg:block">
+        <ProductFilters
+          :model-value="filters"
+          :categories="categories"
+          @update:model-value="Object.assign(filters, $event)"
+          @apply="applyFilters"
+        />
+      </div>
       <div>
-        <div v-if="loading" class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+        <div v-if="pending" class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
           <AppSkeleton v-for="n in 6" :key="n" class-name="aspect-[4/5]" />
         </div>
         <AppEmptyState
@@ -152,5 +166,14 @@ onMounted(async () => {
         </div>
       </div>
     </div>
+
+    <AppDrawer v-model="mobileFiltersOpen" :title="t('shop.applyFilters')" side="start">
+      <ProductFilters
+        :model-value="filters"
+        :categories="categories"
+        @update:model-value="Object.assign(filters, $event)"
+        @apply="applyFilters"
+      />
+    </AppDrawer>
   </section>
 </template>

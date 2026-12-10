@@ -1,3 +1,13 @@
+/**
+ * @description server/services/productsService.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import { productsRepository } from '../repositories/productsRepository'
 import { categoriesRepository } from '../repositories/categoriesRepository'
 import type {

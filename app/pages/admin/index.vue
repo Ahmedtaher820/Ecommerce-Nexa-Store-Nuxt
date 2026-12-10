@@ -1,4 +1,15 @@
 <script setup lang="ts">
+/**
+ * @description app/pages/admin/index.vue
+ * @returns {void}
+ */
+/***************************************
+ **** Section Documentation ***********
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 /***************************************
  **** Section Meta Declaration  ******
  **************************************/

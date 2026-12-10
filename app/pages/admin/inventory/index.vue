@@ -1,4 +1,15 @@
 <script setup lang="ts">
+/**
+ * @description app/pages/admin/inventory/index.vue
+ * @returns {void}
+ */
+/***************************************
+ **** Section Documentation ***********
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 definePageMeta({ layout: 'admin', middleware: ['admin'] })
 const { t } = useI18n()
 const adminService = useAdminService()

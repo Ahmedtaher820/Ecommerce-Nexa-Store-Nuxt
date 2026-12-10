@@ -1,3 +1,13 @@
+/**
+ * @description app/services/useAccountService.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import type { ApiSuccess, PaginationMeta } from '~/interfaces/api'
 
 export default function useAccountService() {

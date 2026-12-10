@@ -1,3 +1,13 @@
+/**
+ * @description server/repositories/productsRepository.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import { and, asc, count, desc, eq, gte, like, lte, ne, or, sql } from 'drizzle-orm'
 import { useDb } from '../database/client'
 import {

@@ -1,4 +1,15 @@
 <script setup lang="ts">
+/**
+ * @description app/components/product/ProductFilters.vue
+ * @returns {void}
+ */
+/***************************************
+ **** Section Documentation ***********
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import type { CategoryData } from '~/interfaces/product'
 /***************************************
  **** Section Props Declaration  ******

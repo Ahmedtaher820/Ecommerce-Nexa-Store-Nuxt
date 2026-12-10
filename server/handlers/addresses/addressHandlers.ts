@@ -1,3 +1,13 @@
+/**
+ * @description server/handlers/addresses/addressHandlers.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import type { H3Event } from 'h3'
 import { addressesService } from '../../services/addressesService'
 import { addressCreateSchema, addressUpdateSchema } from '../../validation/address'

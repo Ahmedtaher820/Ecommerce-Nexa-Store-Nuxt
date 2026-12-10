@@ -1,3 +1,13 @@
+/**
+ * @description server/handlers/admin/couponHandlers.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import type { H3Event } from 'h3'
 import { couponsService } from '../../services/couponsService'
 import { couponCreateSchema, couponUpdateSchema } from '../../validation/coupon'

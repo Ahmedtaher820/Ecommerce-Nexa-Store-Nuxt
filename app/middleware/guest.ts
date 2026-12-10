@@ -1,3 +1,13 @@
+/**
+ * @description app/middleware/guest.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import { useAuthStore } from '~/stores/AuthStore'
 import type { AuthUser } from '~/interfaces/auth'
 

@@ -1,3 +1,13 @@
+/**
+ * @description server/services/adminStatsService.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import { count, eq, sql, sum } from 'drizzle-orm'
 import { useDb } from '../database/client'
 import { categories, orders, products, users } from '../database/schema'

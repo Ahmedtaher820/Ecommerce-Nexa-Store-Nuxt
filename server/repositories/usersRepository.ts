@@ -1,3 +1,13 @@
+/**
+ * @description server/repositories/usersRepository.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import { eq } from 'drizzle-orm'
 import { useDb } from '../database/client'
 import { users, type NewUser, type User } from '../database/schema'

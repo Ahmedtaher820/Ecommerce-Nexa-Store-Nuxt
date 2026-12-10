@@ -1,3 +1,13 @@
+/**
+ * @description server/repositories/addressesRepository.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import { and, eq } from 'drizzle-orm'
 import { useDb } from '../database/client'
 import { addresses } from '../database/schema'

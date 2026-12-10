@@ -1,3 +1,13 @@
+/**
+ * @description server/repositories/ordersRepository.ts
+ */
+/***************************************
+ **** Section Module Documentation ****
+ **************************************/
+//#region Documentation
+// Sumaya-style docs: description / params / returns maintained with the file.
+//#endregion
+
 import { and, count, desc, eq } from 'drizzle-orm'
 import { useDb } from '../database/client'
 import { orderItems, orders, payments, type Order } from '../database/schema'
