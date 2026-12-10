@@ -32,4 +32,15 @@ describe('buildProductQuery', () => {
   it('includes boolean flags only when true', () => {
     expect(buildProductQuery({ featured: true, trending: false })).toEqual({ featured: true })
   })
+
+  it('includes rating, brand, and availability params', () => {
+    expect(
+      buildProductQuery({
+        minRating: 4,
+        brand: 'Nexa',
+        availability: 'in_stock'
+      })
+    ).toEqual({ minRating: 4, brand: 'Nexa', availability: 'in_stock' })
+  })
 })
+

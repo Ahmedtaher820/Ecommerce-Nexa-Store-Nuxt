@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { paginationSchema } from './common'
+import { imageUrlSchema, paginationSchema } from './common'
 
 export const productSortSchema = z
   .enum(['newest', 'price_asc', 'price_desc', 'rating', 'popularity'])
@@ -12,6 +12,8 @@ export const productListQuerySchema = paginationSchema.extend({
   minPrice: z.coerce.number().min(0).optional(),
   maxPrice: z.coerce.number().min(0).optional(),
   minRating: z.coerce.number().min(0).max(5).optional(),
+  brand: z.string().trim().max(120).optional(),
+  availability: z.enum(['in_stock', 'out_of_stock']).optional(),
   featured: z.coerce.boolean().optional(),
   trending: z.coerce.boolean().optional(),
   newArrival: z.coerce.boolean().optional(),
@@ -39,7 +41,7 @@ export const productCreateSchema = z.object({
   images: z
     .array(
       z.object({
-        url: z.string().url(),
+        url: imageUrlSchema,
         altEn: z.string().optional(),
         altAr: z.string().optional(),
         sortOrder: z.number().int().optional(),
@@ -66,6 +68,6 @@ export const productCreateSchema = z.object({
 
 export const productUpdateSchema = productCreateSchema.partial()
 
-export type ProductListQuery = z.infer<typeof productListQuerySchema>
+export type ProductListQuery = z.input<typeof productListQuerySchema>
 export type ProductCreateInput = z.infer<typeof productCreateSchema>
 export type ProductUpdateInput = z.infer<typeof productUpdateSchema>

@@ -23,7 +23,7 @@ Living log of decisions and intentional deviations from Sumaya369 / earlier prop
 | RBAC | `roles` + `permissions` + `role_permissions`; user keeps `role` slug for session | Spec requires Super Admin / Admin / Customer; slug keeps session payloads small while permissions enable fine-grained checks. |
 | Inventory | `inventory` + `inventory_movements` synced with variant `stock` | Spec requires movement history; variant stock remains convenient for cart checks. |
 | Payments | `payments` rows marked `simulated: true` | Never store real card data; simulate card/COD explicitly. |
-| Images | Local SVG placeholders under `public/images/` | Spec forbids broken remote URLs; reliable offline assets for seed. |
+| Images | Rich local SVGs under `public/images/` (products, categories, hero/banners); absolute `dir.public` in `nuxt.config.ts` | Spec forbids broken remote URLs; relative `public` was not copied into `.output/public` with `srcDir: 'app'`, which made product cards look empty. |
 
 ## Deviations from Sumaya
 

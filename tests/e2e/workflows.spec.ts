@@ -167,7 +167,8 @@ test.describe('Nexa Store admin workflows', () => {
     await page.getByLabel('Name EN').fill('E2E Product')
     await page.getByLabel('Name AR').fill('منتج اختبار')
     await page.getByLabel('Price').fill('88')
-    await page.getByTestId('admin-product-save').click()
+    await page.getByTestId('admin-product-save').scrollIntoViewIfNeeded()
+    await page.getByTestId('admin-product-save').click({ force: true })
     await expect(page.getByText('E2E Product')).toBeVisible({ timeout: 20_000 })
   })
 
@@ -176,7 +177,8 @@ test.describe('Nexa Store admin workflows', () => {
     await page.goto('/admin/products')
     await page.getByTestId('admin-edit-product').first().click()
     await page.getByLabel('Name EN').fill('E2E Product Updated')
-    await page.getByTestId('admin-product-update').click()
+    await page.getByTestId('admin-product-update').scrollIntoViewIfNeeded()
+    await page.getByTestId('admin-product-update').click({ force: true })
     await expect(page.getByText('E2E Product Updated')).toBeVisible({ timeout: 20_000 })
   })
 

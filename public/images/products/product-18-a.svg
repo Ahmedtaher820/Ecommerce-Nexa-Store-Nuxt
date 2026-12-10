@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000" role="img" aria-label="men 18-a">
+  <defs>
+    <linearGradient id="g181" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EFE8DF"/>
+      <stop offset="100%" stop-color="#DDD2C3"/>
+    </linearGradient>
+    <radialGradient id="r181" cx="30%" cy="20%" r="70%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#g181)"/>
+  <rect width="800" height="1000" fill="url(#r181)"/>
+  <circle cx="640" cy="180" r="120" fill="#5C6B73" opacity="0.12"/>
+  <circle cx="140" cy="820" r="160" fill="#5C6B73" opacity="0.1"/>
+  <path d="M280 212h240l40 40v360H240V240z" fill="#5C6B73" opacity="0.8"/><path d="M400 212v400M320 272l80 80 80-80" stroke="#1A1A1A" stroke-width="8" fill="none" opacity="0.25"/>
+  <text x="48" y="64" fill="#1A1A1A" font-family="Georgia, 'Times New Roman', serif" font-size="34" font-weight="600">Nexa</text>
+  <text x="48" y="960" fill="#1A1A1A" font-family="DM Sans, Arial, sans-serif" font-size="20" opacity="0.45">men 18-a</text>
+</svg>

@@ -39,7 +39,11 @@ const localePath = useLocalePath()
 //#region Computed
 const image = computed(() => {
   const images = props.product.images || []
-  return images.find((img) => img.isPrimary)?.url || images[0]?.url || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600'
+  return (
+    images.find((img) => img.isPrimary)?.url ||
+    images[0]?.url ||
+    '/images/products/product-01.svg'
+  )
 })
 const name = computed(() => text(props.product as unknown as Record<string, unknown>, 'name'))
 //#endregion
@@ -70,11 +74,11 @@ const name = computed(() => text(props.product as unknown as Record<string, unkn
       </div>
       <button
         type="button"
-        class="text-lg text-charcoal/40 hover:text-tan"
+        class="inline-flex h-10 w-10 items-center justify-center rounded-sm text-charcoal/40 transition hover:bg-sand-100 hover:text-tan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tan"
         :aria-label="wished ? 'Remove from wishlist' : 'Add to wishlist'"
         @click="emit('toggleWish', product.id)"
       >
-        {{ wished ? '♥' : '♡' }}
+        <AppIcon :name="wished ? 'heart-filled' : 'heart'" :size="20" />
       </button>
     </div>
   </article>

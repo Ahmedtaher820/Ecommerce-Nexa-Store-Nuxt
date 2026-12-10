@@ -15,4 +15,12 @@ export const slugParamSchema = z.object({
 
 export const localeSchema = z.enum(['en', 'ar']).default('en')
 
+/** Absolute http(s) URL or site-relative path (e.g. /images/...) */
+export const imageUrlSchema = z
+  .string()
+  .min(1)
+  .refine((value) => value.startsWith('/') || /^https?:\/\//i.test(value), {
+    message: 'Image URL must be http(s) or a path starting with /'
+  })
+
 export type PaginationQuery = z.infer<typeof paginationSchema>

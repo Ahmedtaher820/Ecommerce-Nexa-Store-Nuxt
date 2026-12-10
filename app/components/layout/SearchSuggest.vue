@@ -67,15 +67,23 @@ async function goSearch(): Promise<void> {
 
 <template>
   <div class="relative hidden md:block">
-    <form class="flex items-center gap-2" @submit.prevent="goSearch">
-      <input
-        v-model="q"
-        type="search"
-        class="w-44 rounded-sm border border-sand-200 bg-white px-3 py-1.5 text-sm outline-none focus:border-tan lg:w-56"
-        :placeholder="t('shop.searchPlaceholder')"
-        @input="onInput"
-        @focus="open = true"
-      >
+    <form class="flex items-center gap-1" @submit.prevent="goSearch">
+      <div class="relative">
+        <AppIcon
+          name="search"
+          :size="18"
+          class-name="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-charcoal/45"
+        />
+        <input
+          v-model="q"
+          type="search"
+          class="w-44 rounded-sm border border-sand-200 bg-white py-1.5 pe-3 ps-9 text-sm outline-none focus:border-tan focus-visible:ring-1 focus-visible:ring-tan lg:w-56"
+          :placeholder="t('shop.searchPlaceholder')"
+          :aria-label="t('nav.search')"
+          @input="onInput"
+          @focus="open = true"
+        >
+      </div>
     </form>
     <div
       v-if="open && (q.trim().length >= 2 || recent.length)"

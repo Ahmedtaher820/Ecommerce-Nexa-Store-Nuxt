@@ -2,6 +2,7 @@
 import { fileURLToPath } from 'node:url'
 
 const rootDir = fileURLToPath(new URL('.', import.meta.url))
+const publicDir = fileURLToPath(new URL('./public', import.meta.url))
 
 export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',
@@ -9,6 +10,10 @@ export default defineNuxtConfig({
   // Keep server/ at repo root (Nuxt would otherwise look under app/server when srcDir is set)
   serverDir: fileURLToPath(new URL('./server', import.meta.url)),
   rootDir,
+  // Absolute public dir — relative "public" was not copied into `.output/public` with srcDir=app
+  dir: {
+    public: publicDir
+  },
   devtools: { enabled: true },
   ssr: true,
   modules: [

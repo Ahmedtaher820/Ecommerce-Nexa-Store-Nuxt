@@ -84,8 +84,8 @@ describe('API products / reviews / orders', () => {
       paymentMethod: 'simulated_cod',
       couponCode: 'WELCOME10'
     })
-    expect(order.orderNumber || order.id).toBeTruthy()
-    expect(Number(order.grandTotal)).toBeGreaterThan(0)
+    expect(order!.orderNumber || order!.id).toBeTruthy()
+    expect(Number(order!.grandTotal)).toBeGreaterThan(0)
 
     const review = await reviewsService.create(user.id, {
       productId: product.id,

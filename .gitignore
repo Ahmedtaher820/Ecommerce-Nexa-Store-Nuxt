@@ -40,11 +40,21 @@ data/smoke-*
 .DS_Store
 Thumbs.db
 
-# Tests / coverage
+# Tests / coverage / Playwright artifacts
 coverage
 test-results
 playwright-report
+blob-report
+playwright/.cache
+
+# Local agent / scratch outputs (do not publish)
+filter-repro.json
+*.log
+build-*.log
+vitest-run.log
+scripts/repro-*.mjs
 
 # Misc
 *.local
 .turbo
+.DS_Store

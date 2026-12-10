@@ -16,10 +16,22 @@ describe('useFilters', () => {
     const { filters, toQuery, fromQuery } = useFilters()
     filters.q = 'watch'
     filters.sort = 'price_asc'
+    filters.minRating = '4'
+    filters.brand = 'Nexa'
+    filters.availability = 'in_stock'
     const query = toQuery()
-    expect(query).toEqual({ q: 'watch', sort: 'price_asc' })
-    fromQuery({ q: 'coat', categoryId: 'c1' })
+    expect(query).toEqual({
+      q: 'watch',
+      sort: 'price_asc',
+      minRating: '4',
+      brand: 'Nexa',
+      availability: 'in_stock'
+    })
+    fromQuery({ q: 'coat', categoryId: 'c1', brand: 'Atelier Luna', availability: 'out_of_stock' })
     expect(filters.q).toBe('coat')
     expect(filters.categoryId).toBe('c1')
+    expect(filters.brand).toBe('Atelier Luna')
+    expect(filters.availability).toBe('out_of_stock')
   })
 })
+

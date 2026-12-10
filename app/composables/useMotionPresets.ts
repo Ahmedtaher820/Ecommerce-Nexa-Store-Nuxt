@@ -9,8 +9,10 @@
 // Sumaya-style docs: description / params / returns maintained with the file.
 //#endregion
 
+import { useReducedMotion as useNexaReducedMotion } from './useReducedMotion'
+
 export function useMotionPresets() {
-  const { motionEnabled } = useReducedMotion()
+  const { motionEnabled } = useNexaReducedMotion()
 
   const staticFade = { initial: { opacity: 1, y: 0 }, enter: { opacity: 1, y: 0 } }
   const staticHero = { initial: { opacity: 1, scale: 1 }, enter: { opacity: 1, scale: 1 } }

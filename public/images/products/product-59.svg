@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000" role="img" aria-label="accessories 59">
+  <defs>
+    <linearGradient id="g590" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F7F3EE"/>
+      <stop offset="100%" stop-color="#E8DFD2"/>
+    </linearGradient>
+    <radialGradient id="r590" cx="30%" cy="20%" r="70%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#g590)"/>
+  <rect width="800" height="1000" fill="url(#r590)"/>
+  <circle cx="640" cy="180" r="120" fill="#8B7355" opacity="0.12"/>
+  <circle cx="140" cy="820" r="160" fill="#8B7355" opacity="0.1"/>
+  <rect x="355" y="160" width="90" height="140" rx="18" fill="#8B7355"/><circle cx="400" cy="380" r="90" fill="#F7F3EE" stroke="#8B7355" stroke-width="18"/><circle cx="400" cy="380" r="8" fill="#1A1A1A"/><path d="M400 380v-40M400 380h28" stroke="#1A1A1A" stroke-width="6"/>
+  <text x="48" y="64" fill="#1A1A1A" font-family="Georgia, 'Times New Roman', serif" font-size="34" font-weight="600">Nexa</text>
+  <text x="48" y="960" fill="#1A1A1A" font-family="DM Sans, Arial, sans-serif" font-size="20" opacity="0.45">accessories 59</text>
+</svg>

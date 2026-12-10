@@ -7,6 +7,8 @@ export interface ProductFilterState {
   minPrice: string
   maxPrice: string
   minRating: string
+  brand: string
+  availability: string
 }
 
 /**
@@ -25,7 +27,9 @@ export function useFilters(initial: Partial<ProductFilterState> = {}) {
     sort: initial.sort || 'newest',
     minPrice: initial.minPrice || '',
     maxPrice: initial.maxPrice || '',
-    minRating: initial.minRating || ''
+    minRating: initial.minRating || '',
+    brand: initial.brand || '',
+    availability: initial.availability || ''
   })
   //#endregion
 
@@ -40,6 +44,8 @@ export function useFilters(initial: Partial<ProductFilterState> = {}) {
     if (filters.minPrice) count += 1
     if (filters.maxPrice) count += 1
     if (filters.minRating) count += 1
+    if (filters.brand) count += 1
+    if (filters.availability) count += 1
     if (filters.sort && filters.sort !== 'newest') count += 1
     return count
   })
@@ -61,6 +67,8 @@ export function useFilters(initial: Partial<ProductFilterState> = {}) {
     if (filters.minPrice) query.minPrice = filters.minPrice
     if (filters.maxPrice) query.maxPrice = filters.maxPrice
     if (filters.minRating) query.minRating = filters.minRating
+    if (filters.brand) query.brand = filters.brand
+    if (filters.availability) query.availability = filters.availability
     return query
   }
 
@@ -76,6 +84,8 @@ export function useFilters(initial: Partial<ProductFilterState> = {}) {
     filters.minPrice = String(query.minPrice || '')
     filters.maxPrice = String(query.maxPrice || '')
     filters.minRating = String(query.minRating || '')
+    filters.brand = String(query.brand || '')
+    filters.availability = String(query.availability || '')
   }
 
   /**
@@ -89,6 +99,8 @@ export function useFilters(initial: Partial<ProductFilterState> = {}) {
     filters.minPrice = ''
     filters.maxPrice = ''
     filters.minRating = ''
+    filters.brand = ''
+    filters.availability = ''
   }
   //#endregion
 

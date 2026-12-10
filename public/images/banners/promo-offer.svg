@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-label="Get 30% Off">
+  <defs>
+    <linearGradient id="hero" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F7F3EE"/>
+      <stop offset="55%" stop-color="#E8DFD2"/>
+      <stop offset="100%" stop-color="#8B7355"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#hero)"/>
+  <circle cx="1180" cy="280" r="220" fill="#1A1A1A" opacity="0.08"/>
+  <path d="M980 220h260l40 80v360H940V300z" fill="#1A1A1A" opacity="0.18"/>
+  <text x="96" y="200" fill="#1A1A1A" font-family="Georgia, serif" font-size="72" font-weight="600">Nexa</text>
+  <text x="96" y="300" fill="#1A1A1A" font-family="Georgia, serif" font-size="56">Get 30% Off</text>
+</svg>

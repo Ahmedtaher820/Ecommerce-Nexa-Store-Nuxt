@@ -60,48 +60,555 @@ const categoryDefs = [
   { slug: 'jewelry', nameEn: 'Jewelry', nameAr: 'مجوهرات', sortOrder: 8 }
 ]
 
-const productNames: Array<[string, string]> = [
-  ['Silk Blouse', 'بلوزة حريرية'],
-  ['Linen Trousers', 'بنطلون كتان'],
-  ['Cashmere Sweater', 'كنزة كشمير'],
-  ['Tailored Blazer', 'بليزر مفصل'],
-  ['Cotton Shirt', 'قميص قطني'],
-  ['Wool Coat', 'معطف صوف'],
-  ['Classic Watch', 'ساعة كلاسيكية'],
-  ['Leather Belt', 'حزام جلد'],
-  ['Gold Hoops', 'حلق ذهب'],
-  ['Ceramic Vase', 'مزهرية سيراميك'],
-  ['Scented Candle', 'شمعة معطرة'],
-  ['Face Serum', 'سيروم للوجه'],
-  ['Body Oil', 'زيت للجسم'],
-  ['Leather Sneakers', 'سنيكرز جلد'],
-  ['Suede Loafers', 'حذاء شمواه'],
-  ['Crossbody Bag', 'حقيبة كروس'],
-  ['Tote Bag', 'حقيبة توت'],
-  ['Pearl Necklace', 'عقد لؤلؤ'],
-  ['Bracelet Set', 'طقم أساور'],
-  ['Evening Clutch', 'كلاتش سهرة'],
-  ['Midi Dress', 'فستان ميدي'],
-  ['Wide Pants', 'بنطلون واسع'],
-  ['Knit Cardigan', 'كارديجان'],
-  ['Oxford Shirt', 'قميص أكسفورد'],
-  ['Chino Shorts', 'شورت تشينو'],
-  ['Denim Jacket', 'جاكيت دنيم'],
-  ['Aviator Sunglasses', 'نظارة طيار'],
-  ['Silk Scarf', 'وشاح حرير'],
-  ['Desk Lamp', 'مصباح مكتب'],
-  ['Throw Blanket', 'بطانية'],
-  ['Night Cream', 'كريم ليلي'],
-  ['Hand Cream', 'كريم يدين'],
-  ['Ankle Boots', 'بوت كاحل'],
-  ['Canvas Slides', 'سلايدز قماش'],
-  ['Mini Backpack', 'حقيبة ظهر صغيرة'],
-  ['Bucket Bag', 'حقيبة باكيت'],
-  ['Signet Ring', 'خاتم'],
-  ['Drop Earrings', 'أقراط متدلية'],
-  ['Elegant Handbag', 'حقيبة أنيقة'],
-  ['Travel Wallet', 'محفظة سفر']
+const PRODUCT_COUNT = 64
+
+const brandDefs = [
+  { en: 'Nexa', ar: 'نيكسـا' },
+  { en: 'Atelier Luna', ar: 'أتيليه لونا' },
+  { en: 'Maison Qamar', ar: 'ميزون قمر' },
+  { en: 'Sahara Line', ar: 'خط الصحراء' },
+  { en: 'Riyadh Atelier', ar: 'أتيليه الرياض' },
+  { en: 'Noor Collective', ar: 'مجموعة نور' }
 ]
+
+const productCatalog: Array<{
+  nameEn: string
+  nameAr: string
+  descEn: string
+  descAr: string
+  materialEn: string
+  materialAr: string
+}> = [
+  {
+    nameEn: 'Silk Blouse',
+    nameAr: 'بلوزة حريرية',
+    descEn: 'Fluid silk with a relaxed drape and mother-of-pearl buttons for understated evenings.',
+    descAr: 'حرير انسيابي بقصة مريحة وأزرار عاجية لأمسيات هادئة الأناقة.',
+    materialEn: 'Mulberry silk',
+    materialAr: 'حرير توت'
+  },
+  {
+    nameEn: 'Linen Trousers',
+    nameAr: 'بنطلون كتان',
+    descEn: 'Breathable wide-leg linen tailored for warm Gulf afternoons.',
+    descAr: 'كتان واسع مريح مفصل لأجواء الخليج الدافئة.',
+    materialEn: 'European linen',
+    materialAr: 'كتان أوروبي'
+  },
+  {
+    nameEn: 'Cashmere Sweater',
+    nameAr: 'كنزة كشمير',
+    descEn: 'Featherweight cashmere knit with ribbed cuffs in sand and charcoal.',
+    descAr: 'كشمير خفيف بحياكات ضيقة بألوان الرمال والفحمي.',
+    materialEn: 'Grade-A cashmere',
+    materialAr: 'كشمير فاخر'
+  },
+  {
+    nameEn: 'Tailored Blazer',
+    nameAr: 'بليزر مفصل',
+    descEn: 'Structured shoulders and soft canvas lining for boardroom to gallery.',
+    descAr: 'أكتاف مبنية وبطانة ناعمة من المكتب إلى المعرض.',
+    materialEn: 'Wool blend',
+    materialAr: 'خليط صوف'
+  },
+  {
+    nameEn: 'Cotton Shirt',
+    nameAr: 'قميص قطني',
+    descEn: 'Crisp organic cotton with a curved hem and concealed placket.',
+    descAr: 'قطن عضوي نقي بحافة منحنية وأزرار مخفية.',
+    materialEn: 'Organic cotton',
+    materialAr: 'قطن عضوي'
+  },
+  {
+    nameEn: 'Wool Coat',
+    nameAr: 'معطف صوف',
+    descEn: 'Double-breasted wool coat in deep charcoal with horn buttons.',
+    descAr: 'معطف صوف بصفي أزرار وأزرار قرن طبيعي.',
+    materialEn: 'Italian wool',
+    materialAr: 'صوف إيطالي'
+  },
+  {
+    nameEn: 'Classic Watch',
+    nameAr: 'ساعة كلاسيكية',
+    descEn: 'Minimal dial, tan leather strap, sapphire crystal.',
+    descAr: 'قرص بسيط، سوار جلد بُنّي، زجاج ياقوتي.',
+    materialEn: 'Stainless steel & leather',
+    materialAr: 'فولاذ وجلد'
+  },
+  {
+    nameEn: 'Leather Belt',
+    nameAr: 'حزام جلد',
+    descEn: 'Vegetable-tanned leather belt with brushed brass buckle.',
+    descAr: 'جلد دبغ نباتي مع إبزيم نحاسي مصقول.',
+    materialEn: 'Full-grain leather',
+    materialAr: 'جلد كامل'
+  },
+  {
+    nameEn: 'Gold Hoops',
+    nameAr: 'حلق ذهبي',
+    descEn: 'Medium hoops in 18k gold vermeil with soft satin finish.',
+    descAr: 'حلق متوسط بلمسة ذهبية مطفية بلمعة حريرية.',
+    materialEn: 'Gold vermeil',
+    materialAr: 'ذهب مطلي'
+  },
+  {
+    nameEn: 'Ceramic Vase',
+    nameAr: 'مزهرية سيراميك',
+    descEn: 'Hand-glazed ceramic vase in cream with subtle speckle.',
+    descAr: 'سيراميك يدوي الطلاء بلون كريمي ونقش خفيف.',
+    materialEn: 'Stoneware ceramic',
+    materialAr: 'سيراميك حجري'
+  },
+  {
+    nameEn: 'Scented Candle',
+    nameAr: 'شمعة معطرة',
+    descEn: 'Oud and amber candle poured in reusable sand-toned glass.',
+    descAr: 'شمعة عود وعنبر في وعاء زجاجي قابل لإعادة الاستخدام.',
+    materialEn: 'Soy wax blend',
+    materialAr: 'شمع صويا'
+  },
+  {
+    nameEn: 'Face Serum',
+    nameAr: 'سيروم للوجه',
+    descEn: 'Hydrating serum with niacinamide and desert rose extract.',
+    descAr: 'سيروم مرطب بنياسيناميد ومستخلص ورد الصحراء.',
+    materialEn: 'Clean skincare',
+    materialAr: 'عناية نقية'
+  },
+  {
+    nameEn: 'Body Oil',
+    nameAr: 'زيت للجسم',
+    descEn: 'Lightweight body oil with argan and damask rose.',
+    descAr: 'زيت خفيف بالأرغان والورد الدمشقي.',
+    materialEn: 'Botanical oils',
+    materialAr: 'زيوت نباتية'
+  },
+  {
+    nameEn: 'Leather Sneakers',
+    nameAr: 'سنيكرز جلد',
+    descEn: 'Low-profile leather sneakers with gum sole and padded collar.',
+    descAr: 'سنيكرز جلد منخفضة بنعل مطاطي وحافة مبطنة.',
+    materialEn: 'Calf leather',
+    materialAr: 'جلد عجل'
+  },
+  {
+    nameEn: 'Suede Loafers',
+    nameAr: 'حذاء شمواه',
+    descEn: 'Soft suede loafers with hand-stitched apron toe.',
+    descAr: 'حذاء شمواه بمقدمة مخيطة يدوياً.',
+    materialEn: 'Italian suede',
+    materialAr: 'شمواه إيطالي'
+  },
+  {
+    nameEn: 'Crossbody Bag',
+    nameAr: 'حقيبة كروس',
+    descEn: 'Compact crossbody in pebbled leather with adjustable strap.',
+    descAr: 'حقيبة كروس جلد محبب بحزام قابل للتعديل.',
+    materialEn: 'Pebbled leather',
+    materialAr: 'جلد محبب'
+  },
+  {
+    nameEn: 'Tote Bag',
+    nameAr: 'حقيبة توت',
+    descEn: 'Structured tote with interior zip pocket and tan piping.',
+    descAr: 'توت مبنية بجيب داخلي سحاب وتطريز بُني.',
+    materialEn: 'Saffiano leather',
+    materialAr: 'جلد سافيانو'
+  },
+  {
+    nameEn: 'Pearl Necklace',
+    nameAr: 'عقد لؤلؤ',
+    descEn: 'Freshwater pearls on silk thread with magnetic clasp.',
+    descAr: 'لؤلؤ مائي على خيط حرير بقفل مغناطيسي.',
+    materialEn: 'Freshwater pearl',
+    materialAr: 'لؤلؤ مائي'
+  },
+  {
+    nameEn: 'Bracelet Set',
+    nameAr: 'طقم أساور',
+    descEn: 'Stack of three bronze-toned bangles with hammered texture.',
+    descAr: 'مجموعة ثلاث أساور برونزية بملمس مطروق.',
+    materialEn: 'Brass alloy',
+    materialAr: 'سبيكة نحاسية'
+  },
+  {
+    nameEn: 'Evening Clutch',
+    nameAr: 'كلاتش سهرة',
+    descEn: 'Slim satin clutch with magnetic frame and chain strap.',
+    descAr: 'كلاتش ساتان رفيع بإطار مغناطيسي وسلسلة.',
+    materialEn: 'Silk satin',
+    materialAr: 'ساتان حرير'
+  },
+  {
+    nameEn: 'Midi Dress',
+    nameAr: 'فستان ميدي',
+    descEn: 'Bias-cut midi in sand hue with side slit.',
+    descAr: 'فستان ميدي بقصة مائلة بلون رملي وفتحة جانبية.',
+    materialEn: 'Viscose blend',
+    materialAr: 'خليط فيسكوز'
+  },
+  {
+    nameEn: 'Wide Pants',
+    nameAr: 'بنطلون واسع',
+    descEn: 'High-waist wide pants with pressed crease and side pockets.',
+    descAr: 'بنطلون واسع بخصر عالٍ وطية أمامية وجيوب جانبية.',
+    materialEn: 'Wool twill',
+    materialAr: 'صوف تويل'
+  },
+  {
+    nameEn: 'Knit Cardigan',
+    nameAr: 'كارديجان',
+    descEn: 'Open-front cardigan in oatmeal knit with patch pockets.',
+    descAr: 'كارديجان مفتوح بحياكة شوفان وجيوب رقعة.',
+    materialEn: 'Merino wool',
+    materialAr: 'صوف ميرينو'
+  },
+  {
+    nameEn: 'Oxford Shirt',
+    nameAr: 'قميص أكسفورد',
+    descEn: 'Relaxed oxford with button-down collar and barrel cuffs.',
+    descAr: 'أكسفورد مريح بياقة مثبتة وأساور أسطوانية.',
+    materialEn: 'Oxford cotton',
+    materialAr: 'قطن أكسفورد'
+  },
+  {
+    nameEn: 'Chino Shorts',
+    nameAr: 'شورت تشينو',
+    descEn: 'Mid-length chino shorts with tonal stitching.',
+    descAr: 'شورت تشينو بطول متوسط وتطريز بلون واحد.',
+    materialEn: 'Stretch cotton',
+    materialAr: 'قطن مرن'
+  },
+  {
+    nameEn: 'Denim Jacket',
+    nameAr: 'جاكيت دنيم',
+    descEn: 'Washed denim jacket with bronze hardware.',
+    descAr: 'جاكيت دنيم مغسول بقطع معدنية برونزية.',
+    materialEn: 'Japanese denim',
+    materialAr: 'دنيم ياباني'
+  },
+  {
+    nameEn: 'Aviator Sunglasses',
+    nameAr: 'نظارة طيار',
+    descEn: 'Polarized aviators with gradient lenses and tan temples.',
+    descAr: 'نظارة طيار مع عدسات متدرجة وذراعين بُنيين.',
+    materialEn: 'Acetate & metal',
+    materialAr: 'أسيتات ومعدن'
+  },
+  {
+    nameEn: 'Silk Scarf',
+    nameAr: 'وشاح حرير',
+    descEn: 'Square silk scarf with abstract desert print.',
+    descAr: 'وشاح حرير مربع بطباعة صحراوية تجريدية.',
+    materialEn: 'Silk twill',
+    materialAr: 'حرير تويل'
+  },
+  {
+    nameEn: 'Desk Lamp',
+    nameAr: 'مصباح مكتب',
+    descEn: 'Adjustable brass desk lamp with linen shade.',
+    descAr: 'مصباح مكتب نحاسي قابل للتوجيه بظلة كتان.',
+    materialEn: 'Brass & linen',
+    materialAr: 'نحاس وكتان'
+  },
+  {
+    nameEn: 'Throw Blanket',
+    nameAr: 'بطانية',
+    descEn: 'Woven throw in cream and charcoal herringbone.',
+    descAr: 'بطانية منسوجة بنمط عظم السمك كريمي وفحمي.',
+    materialEn: 'Cotton weave',
+    materialAr: 'قطن منسوج'
+  },
+  {
+    nameEn: 'Night Cream',
+    nameAr: 'كريم ليلي',
+    descEn: 'Rich night cream with shea butter and retinol complex.',
+    descAr: 'كريم ليلي غني بزبدة الشيا ومركب ريتينول.',
+    materialEn: 'Dermatologist tested',
+    materialAr: 'مختبر جلدياً'
+  },
+  {
+    nameEn: 'Hand Cream',
+    nameAr: 'كريم يدين',
+    descEn: 'Non-greasy hand cream with pomegranate and vitamin E.',
+    descAr: 'كريم يدين غير دهني بالرمان وفيتامين E.',
+    materialEn: 'Vegan formula',
+    materialAr: 'تركيبة نباتية'
+  },
+  {
+    nameEn: 'Ankle Boots',
+    nameAr: 'بوت كاحل',
+    descEn: 'Chelsea ankle boots in polished leather with elastic gusset.',
+    descAr: 'بوت تشيلسي جلد مصقول بحافة مطاطية.',
+    materialEn: 'Polished leather',
+    materialAr: 'جلد مصقول'
+  },
+  {
+    nameEn: 'Canvas Slides',
+    nameAr: 'سلايدز قماش',
+    descEn: 'Minimal slides with contoured footbed and canvas upper.',
+    descAr: 'سلايدز بسيطة بقاعدة مريحة وجزء علوي قماشي.',
+    materialEn: 'Canvas & EVA',
+    materialAr: 'قماش وEVA'
+  },
+  {
+    nameEn: 'Mini Backpack',
+    nameAr: 'حقيبة ظهر صغيرة',
+    descEn: 'Compact backpack with suede base and top zip.',
+    descAr: 'حقيبة ظهر صغيرة بقاعدة شمواه وسحاب علوي.',
+    materialEn: 'Nylon & suede',
+    materialAr: 'نايلون وشمواه'
+  },
+  {
+    nameEn: 'Bucket Bag',
+    nameAr: 'حقيبة باكيت',
+    descEn: 'Drawstring bucket bag with interior organizer sleeve.',
+    descAr: 'حقيبة باكيت برباط وجيب تنظيم داخلي.',
+    materialEn: 'Smooth leather',
+    materialAr: 'جلد ناعم'
+  },
+  {
+    nameEn: 'Signet Ring',
+    nameAr: 'خاتم',
+    descEn: 'Oval signet ring in brushed gold with engraved initial.',
+    descAr: 'خاتم بيضاوي ذهبي مصقول بحرف محفور.',
+    materialEn: 'Gold-plated silver',
+    materialAr: 'فضة مطلية ذهباً'
+  },
+  {
+    nameEn: 'Drop Earrings',
+    nameAr: 'أقراط متدلية',
+    descEn: 'Linear drop earrings with onyx bead and gold hook.',
+    descAr: 'أقراط متدلية بخرزة أونيكس وخطاف ذهبي.',
+    materialEn: 'Onyx & gold',
+    materialAr: 'أونيكس وذهب'
+  },
+  {
+    nameEn: 'Elegant Handbag',
+    nameAr: 'حقيبة أنيقة',
+    descEn: 'Top-handle bag in ivory leather with structured silhouette.',
+    descAr: 'حقيبة بمقبض علوي جلد عاجي بقصة مبنية.',
+    materialEn: 'Calfskin',
+    materialAr: 'جلد عجل'
+  },
+  {
+    nameEn: 'Travel Wallet',
+    nameAr: 'محفظة سفر',
+    descEn: 'Zip travel wallet with passport slot and card sleeves.',
+    descAr: 'محفظة سفر بسحاب وجيب جواز وبطاقات.',
+    materialEn: 'Grain leather',
+    materialAr: 'جلد محبب'
+  },
+  {
+    nameEn: 'Pleated Skirt',
+    nameAr: 'تنورة مطوية',
+    descEn: 'Sunray pleated skirt that moves with quiet drama.',
+    descAr: 'تنورة مطوية بحركة أنيقة هادئة.',
+    materialEn: 'Poly satin',
+    materialAr: 'ساتان'
+  },
+  {
+    nameEn: 'Merino Polo',
+    nameAr: 'بولو ميرينو',
+    descEn: 'Fine merino polo with mother-of-pearl buttons.',
+    descAr: 'بولو ميرينو ناعم بأزرار عاجية.',
+    materialEn: 'Extra-fine merino',
+    materialAr: 'ميرينو فائق النعومة'
+  },
+  {
+    nameEn: 'Satin Camisole',
+    nameAr: 'كاميس حريري',
+    descEn: 'Adjustable satin camisole with lace trim.',
+    descAr: 'كاميس ساتان بحمالات قابلة للتعديل وحافة دانتيل.',
+    materialEn: 'Silk blend',
+    materialAr: 'خليط حرير'
+  },
+  {
+    nameEn: 'Trench Coat',
+    nameAr: 'معطف ترينش',
+    descEn: 'Water-resistant trench with removable belt.',
+    descAr: 'ترينش مقاوم للماء بحزام قابل للإزالة.',
+    materialEn: 'Cotton gabardine',
+    materialAr: 'قطن جاباردين'
+  },
+  {
+    nameEn: 'Wool Blazer',
+    nameAr: 'بليزر صوف',
+    descEn: 'Soft-shoulder wool blazer for refined layering.',
+    descAr: 'بليزر صوف بأكتاف ناعمة للطبقات الراقية.',
+    materialEn: 'Super 120s wool',
+    materialAr: 'صوف فاخر'
+  },
+  {
+    nameEn: 'Cable Knit Vest',
+    nameAr: 'فيست حياكة',
+    descEn: 'Cable knit vest in camel tone with V-neck.',
+    descAr: 'فيست حياكة بيضاء بياقة V بلون جملي.',
+    materialEn: 'Wool & cotton',
+    materialAr: 'صوف وقطن'
+  },
+  {
+    nameEn: 'Leather Gloves',
+    nameAr: 'قفازات جلد',
+    descEn: 'Touchscreen-compatible leather gloves lined in cashmere.',
+    descAr: 'قفازات جلد متوافقة مع الشاشات وبطانة كشمير.',
+    materialEn: 'Lambskin',
+    materialAr: 'جلد حمل'
+  },
+  {
+    nameEn: 'Structured Cap',
+    nameAr: 'قبعة منظمة',
+    descEn: 'Minimal cap in brushed cotton with embroidered monogram.',
+    descAr: 'قبعة قطن مصقول بشعار مطرز.',
+    materialEn: 'Brushed cotton',
+    materialAr: 'قطن مصقول'
+  },
+  {
+    nameEn: 'Lip Oil',
+    nameAr: 'زيت شفاه',
+    descEn: 'Tinted lip oil with jojoba and rosehip.',
+    descAr: 'زيت شفاه ملون بالجوجوبا والورد البري.',
+    materialEn: 'Clean beauty',
+    materialAr: 'جمال نظيف'
+  },
+  {
+    nameEn: 'Eau de Parfum',
+    nameAr: 'عطر',
+    descEn: 'Oud and white musk eau de parfum in frosted glass.',
+    descAr: 'عطر عود ومسك أبيض في زجاجة ضبابية.',
+    materialEn: 'Eau de parfum',
+    materialAr: 'ماء عطر'
+  },
+  {
+    nameEn: 'Bath Salts',
+    nameAr: 'أملاح استحمام',
+    descEn: 'Mineral bath salts with cedarwood and sage.',
+    descAr: 'أملاح استحمام معدنية بخشب الأرز والميرمية.',
+    materialEn: 'Dead Sea salt',
+    materialAr: 'ملح البحر الميت'
+  },
+  {
+    nameEn: 'Linen Napkin Set',
+    nameAr: 'طقم مناديل كتان',
+    descEn: 'Set of four stone-washed linen napkins.',
+    descAr: 'طقم أربع مناديل كتان مغسولة بحجر.',
+    materialEn: 'Belgian linen',
+    materialAr: 'كتان بلجيكي'
+  },
+  {
+    nameEn: 'Marble Tray',
+    nameAr: 'صينية رخام',
+    descEn: 'Polished marble vanity tray with brass feet.',
+    descAr: 'صينية رخام مصقولة بأرجل نحاسية.',
+    materialEn: 'Natural marble',
+    materialAr: 'رخام طبيعي'
+  },
+  {
+    nameEn: 'Platform Sandals',
+    nameAr: 'صندل بمنصة',
+    descEn: 'Leather platform sandals with ankle buckle.',
+    descAr: 'صندل جلد بمنصة ومشبك كاحل.',
+    materialEn: 'Leather sole',
+    materialAr: 'نعل جلد'
+  },
+  {
+    nameEn: 'Running Trainers',
+    nameAr: 'حذاء جري',
+    descEn: 'Lightweight trainers with knit upper and tan accents.',
+    descAr: 'حذاء جري خفيف بجزء علوي محبوك ولمسات بُنية.',
+    materialEn: 'Engineered knit',
+    materialAr: 'حياكة هندسية'
+  },
+  {
+    nameEn: 'Weekender Bag',
+    nameAr: 'حقيبة أسبوع',
+    descEn: 'Soft weekender with detachable shoulder strap.',
+    descAr: 'حقيبة أسبوع ناعمة بحزام كتف قابل للفصل.',
+    materialEn: 'Coated canvas',
+    materialAr: 'قماش مطلي'
+  },
+  {
+    nameEn: 'Chain Wallet',
+    nameAr: 'محفظة بسلسلة',
+    descEn: 'Compact wallet on chain with card slots.',
+    descAr: 'محفظة صغيرة بسلسلة وجيوب بطاقات.',
+    materialEn: 'Leather & chain',
+    materialAr: 'جلد وسلسلة'
+  },
+  {
+    nameEn: 'Charm Bracelet',
+    nameAr: 'سوار تعليقات',
+    descEn: 'Fine chain bracelet with three removable charms.',
+    descAr: 'سوار سلسلة رفيع بثلاث تعليقات قابلة للإزالة.',
+    materialEn: 'Sterling silver',
+    materialAr: 'فضة استرليني'
+  },
+  {
+    nameEn: 'Statement Cuff',
+    nameAr: 'سوار مميز',
+    descEn: 'Wide cuff in hammered bronze with hidden hinge.',
+    descAr: 'سوار عريض برونزي مطروق بمفصل مخفي.',
+    materialEn: 'Bronze',
+    materialAr: 'برونز'
+  },
+  {
+    nameEn: 'Wrap Dress',
+    nameAr: 'فستان لف',
+    descEn: 'Jersey wrap dress with tie waist in charcoal.',
+    descAr: 'فستان لف جيرسي بخصر مربوط باللون الفحمي.',
+    materialEn: 'Modal jersey',
+    materialAr: 'جيرسي مودال'
+  },
+  {
+    nameEn: 'Relaxed Blazer',
+    nameAr: 'بليزر مريح',
+    descEn: 'Unlined relaxed blazer in textured linen.',
+    descAr: 'بليزر غير مبطن بكتان محكم الملمس.',
+    materialEn: 'Textured linen',
+    materialAr: 'كتان محكم'
+  },
+  {
+    nameEn: 'Slim Tie',
+    nameAr: 'ربطة عنق رفيعة',
+    descEn: 'Silk slim tie in deep sand stripe.',
+    descAr: 'ربطة عنق حريرية رفيعة بخطوط رملية.',
+    materialEn: 'Pure silk',
+    materialAr: 'حرير خالص'
+  },
+  {
+    nameEn: 'Duffel Bag',
+    nameAr: 'حقيبة دافل',
+    descEn: 'Rolling duffel with reinforced base and tan trim.',
+    descAr: 'حقيبة دافل بعجلات وقاعدة معززة وحواف بُنية.',
+    materialEn: 'Ballistic nylon',
+    materialAr: 'نايلون معزز'
+  },
+  {
+    nameEn: 'Stud Earrings',
+    nameAr: 'أقراط مرصعة',
+    descEn: 'Diamond-cut stud earrings in white gold finish.',
+    descAr: 'أقراط مرصعة بقطع ألماسي بتشطيب ذهب أبيض.',
+    materialEn: 'Crystal & alloy',
+    materialAr: 'كريستال وسبيكة'
+  }
+]
+
+/**
+ * @description Local product imagery paths for seed catalog
+ * @param {number} index zero-based product index
+ * @returns {{ primary: string; gallery: string[] }}
+ */
+function productImagePaths(index: number) {
+  const pad = String(index + 1).padStart(2, '0')
+  return {
+    primary: `/images/products/product-${pad}.svg`,
+    gallery: [
+      `/images/products/product-${pad}-a.svg`,
+      `/images/products/product-${pad}-b.svg`,
+      `/images/products/product-${pad}-c.svg`
+    ]
+  }
+}
 
 /**
  * @description Seed RBAC, catalog, inventory, customers, reviews, orders, coupons
@@ -301,60 +808,75 @@ async function main() {
   const productIds: string[] = []
   const variantIds: string[] = []
 
-  for (let i = 0; i < 40; i++) {
+  const catalogRows =
+    productCatalog.length >= PRODUCT_COUNT
+      ? productCatalog.slice(0, PRODUCT_COUNT)
+      : [
+          ...productCatalog,
+          ...Array.from({ length: PRODUCT_COUNT - productCatalog.length }, (_, idx) => {
+            const base = productCatalog[idx % productCatalog.length]!
+            return {
+              ...base,
+              nameEn: `${base.nameEn} Edition ${idx + productCatalog.length + 1}`,
+              nameAr: `${base.nameAr} إصدار ${idx + productCatalog.length + 1}`
+            }
+          })
+        ]
+
+  for (let i = 0; i < PRODUCT_COUNT; i++) {
     const productId = id()
     productIds.push(productId)
-    const namePair = productNames[i]!
-    const nameEn = namePair[0]
-    const nameAr = namePair[1]
+    const item = catalogRows[i]!
+    const brand = brandDefs[i % brandDefs.length]!
     const categoryId = categoryIds[i % categoryIds.length]!
-    const price = 39 + ((i * 17) % 220)
-    const compareAt = i % 3 === 0 ? price + 40 : null
-    const imageIndex = String(i + 1).padStart(2, '0')
-    const slug = `${nameEn.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${i + 1}`
+    const price = 35 + ((i * 19) % 385) + (i % 5) * 3
+    const compareAt =
+      i % 4 === 0 || i % 9 === 0 ? Math.round(price * (1.15 + (i % 3) * 0.05)) : null
+    const images = productImagePaths(i)
+    const slug = `${item.nameEn.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${i + 1}`
 
     await db.insert(schema.products).values({
       id: productId,
       slug,
       categoryId,
-      brandEn: 'Nexa',
-      brandAr: 'نيكسـا',
-      nameEn,
-      nameAr,
-      descriptionEn: `${nameEn} crafted for quiet luxury everyday wear.`,
-      descriptionAr: `${nameAr} مصممة لأناقة هادئة للاستخدام اليومي.`,
+      brandEn: brand.en,
+      brandAr: brand.ar,
+      nameEn: item.nameEn,
+      nameAr: item.nameAr,
+      descriptionEn: item.descEn,
+      descriptionAr: item.descAr,
       price,
       compareAtPrice: compareAt,
-      isFeatured: i % 5 === 0,
-      isTrending: i % 4 === 0,
-      isNewArrival: i < 12,
-      isBestSeller: i % 6 === 0,
-      isActive: true,
-      seoTitleEn: `${nameEn} | Nexa`,
-      seoTitleAr: `${nameAr} | نيكسـا`,
-      seoDescriptionEn: `Shop ${nameEn} at Nexa Store.`,
-      seoDescriptionAr: `تسوق ${nameAr} من متجر نيكسـا.`
+      isFeatured: i % 5 === 0 || i % 11 === 0,
+      isTrending: i % 4 === 0 || i % 13 === 0,
+      isNewArrival: i < 18,
+      isBestSeller: i % 6 === 0 || i % 14 === 3,
+      isActive: i % 23 !== 0,
+      seoTitleEn: `${item.nameEn} | ${brand.en}`,
+      seoTitleAr: `${item.nameAr} | ${brand.ar}`,
+      seoDescriptionEn: item.descEn,
+      seoDescriptionAr: item.descAr
     })
 
     await db.insert(schema.productImages).values([
       {
         id: id(),
         productId,
-        url: `/images/products/product-${imageIndex}.svg`,
-        altEn: nameEn,
-        altAr: nameAr,
+        url: images.primary,
+        altEn: item.nameEn,
+        altAr: item.nameAr,
         sortOrder: 0,
         isPrimary: true
       },
-      {
+      ...images.gallery.map((url, gIndex) => ({
         id: id(),
         productId,
-        url: `/images/products/product-${String(((i + 7) % 40) + 1).padStart(2, '0')}.svg`,
-        altEn: `${nameEn} alternate`,
-        altAr: `${nameAr} بديل`,
-        sortOrder: 1,
+        url,
+        altEn: `${item.nameEn} gallery ${gIndex + 1}`,
+        altAr: `${item.nameAr} معرض ${gIndex + 1}`,
+        sortOrder: gIndex + 1,
         isPrimary: false
-      }
+      }))
     ])
 
     await db.insert(schema.productSpecifications).values([
@@ -363,30 +885,44 @@ async function main() {
         productId,
         keyEn: 'Material',
         keyAr: 'الخامة',
-        valueEn: i % 2 === 0 ? 'Premium cotton blend' : 'Soft leather',
-        valueAr: i % 2 === 0 ? 'خليط قطن فاخر' : 'جلد ناعم',
+        valueEn: item.materialEn,
+        valueAr: item.materialAr,
         sortOrder: 1
       },
       {
         id: id(),
         productId,
-        keyEn: 'Origin',
-        keyAr: 'المنشأ',
-        valueEn: 'Designed for Nexa',
-        valueAr: 'مصمم لنيكسـا',
+        keyEn: 'Brand',
+        keyAr: 'العلامة',
+        valueEn: brand.en,
+        valueAr: brand.ar,
         sortOrder: 2
+      },
+      {
+        id: id(),
+        productId,
+        keyEn: 'Care',
+        keyAr: 'العناية',
+        valueEn: i % 2 === 0 ? 'Dry clean or gentle hand wash' : 'Store away from direct sunlight',
+        valueAr: i % 2 === 0 ? 'تنظيف جاف أو غسيل يدوي لطيف' : 'يُحفظ بعيداً عن أشعة الشمس المباشرة',
+        sortOrder: 3
       }
     ])
 
     const colors = [
-      { en: 'Ivory', ar: 'عاجي', hex: '#F7F3EE' },
-      { en: 'Charcoal', ar: 'فحمي', hex: '#1A1A1A' },
-      { en: 'Bronze', ar: 'برونزي', hex: '#C4A574' }
+      { en: 'Ivory', ar: 'عاجي', hex: '#F7F3EE', size: 'M' },
+      { en: 'Charcoal', ar: 'فحمي', hex: '#1A1A1A', size: 'L' },
+      { en: 'Sand', ar: 'رملي', hex: '#E8DFD4', size: 'S' },
+      { en: 'Bronze', ar: 'برونزي', hex: '#C4A574', size: 'XL' }
     ]
-    for (const [cIndex, color] of colors.entries()) {
+    const variantCount = i % 7 === 0 ? 4 : 3
+    for (const [cIndex, color] of colors.slice(0, variantCount).entries()) {
       const variantId = id()
       variantIds.push(variantId)
-      const stock = 8 + ((i + cIndex * 3) % 40)
+      let stock = 6 + ((i + cIndex * 5) % 44)
+      if (i % 13 === 0 && cIndex === variantCount - 1) stock = 0
+      if (i % 17 === 0) stock = Math.min(stock, 2)
+      if (i % 29 === 0 && cIndex === 0) stock = 0
       await db.insert(schema.productVariants).values({
         id: variantId,
         productId,
@@ -394,9 +930,9 @@ async function main() {
         colorEn: color.en,
         colorAr: color.ar,
         colorHex: color.hex,
-        size: cIndex === 0 ? 'M' : cIndex === 1 ? 'L' : 'S',
+        size: color.size,
         stock,
-        isActive: true
+        isActive: stock > 0 || cIndex === 0
       })
       const inventoryId = id()
       await db.insert(schema.inventory).values({
@@ -405,39 +941,79 @@ async function main() {
         quantity: stock,
         lowStockThreshold: 5
       })
-      await db.insert(schema.inventoryMovements).values({
-        id: id(),
-        inventoryId,
-        variantId,
-        delta: stock,
-        reason: 'seed',
-        note: 'Initial stock',
-        createdBy: adminId
-      })
+      if (stock > 0) {
+        await db.insert(schema.inventoryMovements).values({
+          id: id(),
+          inventoryId,
+          variantId,
+          delta: stock,
+          reason: 'seed',
+          note: 'Initial stock',
+          createdBy: adminId
+        })
+      }
     }
   }
 
-  // Sample paid orders + reviews for verified purchase flow
-  for (let i = 0; i < 6; i++) {
+  const reviewSnippets = [
+    {
+      title: 'Beautiful quality',
+      body: 'Quiet luxury feel and excellent finishing. Would buy again.',
+      rating: 5
+    },
+    {
+      title: 'Elegant everyday piece',
+      body: 'Fabric feels premium and the color matches the photos.',
+      rating: 4
+    },
+    {
+      title: 'Luxurious details',
+      body: 'Packaging and stitching are impeccable. True Nexa energy.',
+      rating: 5
+    },
+    {
+      title: 'Great fit',
+      body: 'Sizing runs true. Shipping was fast to Riyadh.',
+      rating: 4
+    },
+    {
+      title: 'راقٍ جداً',
+      body: 'الخامة ممتازة واللون أجمل من الصور. أنصح به.',
+      rating: 5
+    },
+    {
+      title: 'Worth it',
+      body: 'Compare-at pricing made this a smart pickup.',
+      rating: 4
+    }
+  ]
+
+  const reviewCounts = new Map<string, { total: number; count: number }>()
+  const orderTotal = 20
+  const reviewTotal = 28
+
+  for (let i = 0; i < orderTotal; i++) {
     const orderId = id()
     const buyerId = customerIds[i % customerIds.length]!
-    const productId = productIds[i]!
-    const productName = productNames[i]!
-    const unitPrice = 80 + i * 10
+    const productIndex = i % productIds.length
+    const productId = productIds[productIndex]!
+    const item = catalogRows[productIndex]!
+    const unitPrice = Number((60 + (i * 13) % 320).toFixed(2))
+    const status = i % 9 === 0 ? 'processing' : i % 5 === 0 ? 'shipped' : 'delivered'
     await db.insert(schema.orders).values({
       id: orderId,
-      orderNumber: `NX-SEED-${1000 + i}`,
+      orderNumber: `NX-SEED-${2000 + i}`,
       userId: buyerId,
-      status: 'delivered',
+      status,
       subtotal: unitPrice,
-      discountTotal: 0,
-      shippingTotal: 0,
+      discountTotal: i % 4 === 0 ? 10 : 0,
+      shippingTotal: i % 3 === 0 ? 15 : 0,
       taxTotal: 0,
-      grandTotal: unitPrice,
+      grandTotal: unitPrice + (i % 3 === 0 ? 15 : 0) - (i % 4 === 0 ? 10 : 0),
       paymentMethod: 'simulated_card',
-      paymentStatus: 'paid',
-      shippingMethodId: shippingStandardId,
-      shippingMethod: 'standard',
+      paymentStatus: status === 'processing' ? 'pending' : 'paid',
+      shippingMethodId: i % 2 === 0 ? shippingExpressId : shippingStandardId,
+      shippingMethod: i % 2 === 0 ? 'express' : 'standard',
       shippingAddressJson: JSON.stringify({
         fullName: 'Seed Customer',
         phone: '+966500000000',
@@ -451,34 +1027,48 @@ async function main() {
       id: id(),
       orderId,
       productId,
-      variantId: variantIds[i * 3]!,
-      productNameEn: productName[0],
-      productNameAr: productName[1],
-      sku: `NX-${String(i + 1).padStart(3, '0')}-IVO`,
-      quantity: 1,
+      variantId: variantIds[productIndex * 3]!,
+      productNameEn: item.nameEn,
+      productNameAr: item.nameAr,
+      sku: `NX-${String(productIndex + 1).padStart(3, '0')}-IVO`,
+      quantity: 1 + (i % 2),
       unitPrice,
-      lineTotal: unitPrice
+      lineTotal: unitPrice * (1 + (i % 2))
     })
-    await db.insert(schema.payments).values({
-      id: id(),
-      orderId,
-      provider: 'simulated_card',
-      amount: unitPrice,
-      status: 'paid',
-      reference: `SIM-SEED-${i}`,
-      simulated: true
-    })
+    if (status !== 'processing') {
+      await db.insert(schema.payments).values({
+        id: id(),
+        orderId,
+        provider: 'simulated_card',
+        amount: unitPrice,
+        status: 'paid',
+        reference: `SIM-SEED-${2000 + i}`,
+        simulated: true
+      })
+    }
+  }
+
+  for (let i = 0; i < reviewTotal; i++) {
+    const productIndex = (i * 5) % productIds.length
+    const productId = productIds[productIndex]!
+    const buyerId = customerIds[i % customerIds.length]!
+    const snippet = reviewSnippets[i % reviewSnippets.length]!
+    const verified = i < 18
     await db.insert(schema.reviews).values({
       id: id(),
       productId,
       userId: buyerId,
-      orderId,
-      rating: 4 + (i % 2),
-      title: 'Beautiful quality',
-      body: 'Quiet luxury feel and excellent finishing. Would buy again.',
-      isVerifiedPurchase: true,
-      status: 'approved'
+      orderId: verified ? null : null,
+      rating: snippet.rating - (i % 7 === 0 ? 1 : 0),
+      title: snippet.title,
+      body: snippet.body,
+      isVerifiedPurchase: verified && i % 3 !== 0,
+      status: i % 11 === 0 ? 'pending' : 'approved'
     })
+    const stats = reviewCounts.get(productId) || { total: 0, count: 0 }
+    stats.total += snippet.rating - (i % 7 === 0 ? 1 : 0)
+    stats.count += 1
+    reviewCounts.set(productId, stats)
   }
 
   await db.insert(schema.newsletterSubscribers).values([
@@ -486,18 +1076,24 @@ async function main() {
     { id: id(), email: 'مرحبا@example.com', locale: 'ar' }
   ])
 
-  for (let i = 0; i < 6; i++) {
+  for (const [productId, stats] of reviewCounts.entries()) {
+    if (stats.count === 0) continue
     await db
       .update(schema.products)
-      .set({ averageRating: 4 + (i % 2), reviewCount: 1 })
-      .where(eq(schema.products.id, productIds[i]!))
+      .set({
+        averageRating: Math.round((stats.total / stats.count) * 10) / 10,
+        reviewCount: stats.count
+      })
+      .where(eq(schema.products.id, productId))
   }
 
   console.log('Seed complete')
   console.log(`Super Admin: superadmin@nexa.local / SuperAdmin123!`)
   console.log(`Admin: ${adminEmail} / ${adminPassword}`)
   console.log(`Customer: ${customerEmail} / ${customerPassword}`)
-  console.log('Categories: 8 | Products: 40 | Customers: 4 | Coupons: 3')
+  console.log(
+    `Categories: 8 | Products: ${PRODUCT_COUNT} | Variants: ${variantIds.length} | Orders: ${orderTotal} | Reviews: ${reviewTotal} | Customers: 4 | Coupons: 3`
+  )
 }
 
 main()

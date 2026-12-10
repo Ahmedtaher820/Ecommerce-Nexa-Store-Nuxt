@@ -14,7 +14,9 @@
     "wishlist": "المفضلة",
     "search": "بحث",
     "login": "تسجيل الدخول",
-    "logout": "تسجيل الخروج"
+    "logout": "تسجيل الخروج",
+    "menu": "القائمة",
+    "language": "تغيير اللغة"
   },
   "footer": {
     "tagline": "ارتقِ بأسلوبك مع أساسيات فاخرة بهدوء.",
@@ -55,6 +57,12 @@
     "sortPopularity": "الأكثر شعبية",
     "minPrice": "أقل سعر",
     "maxPrice": "أعلى سعر",
+    "minRating": "الحد الأدنى للتقييم",
+    "anyRating": "أي تقييم",
+    "brand": "العلامة",
+    "allBrands": "كل العلامات",
+    "availability": "التوفر",
+    "anyAvailability": "أي حالة توفر",
     "applyFilters": "تطبيق الفلاتر",
     "empty": "لا توجد منتجات",
     "emptyHint": "جرّب تعديل الفلاتر أو كلمات البحث.",

@@ -31,7 +31,7 @@ const sorted = computed(() =>
 const current = computed(
   () =>
     sorted.value[active.value]?.url ||
-    ['', '/images/products/product-01.svg'].join('')
+    '/images/products/product-01.svg'
 )
 //#endregion
 </script>

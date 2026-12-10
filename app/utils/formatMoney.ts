@@ -28,6 +28,9 @@ export function buildProductQuery(params: {
   sort?: string
   minPrice?: number
   maxPrice?: number
+  minRating?: number
+  brand?: string
+  availability?: string
   featured?: boolean
   trending?: boolean
 }): Record<string, string | number | boolean> {
@@ -39,6 +42,9 @@ export function buildProductQuery(params: {
   if (params.sort) query.sort = params.sort
   if (params.minPrice !== undefined) query.minPrice = params.minPrice
   if (params.maxPrice !== undefined) query.maxPrice = params.maxPrice
+  if (params.minRating !== undefined) query.minRating = params.minRating
+  if (params.brand) query.brand = params.brand
+  if (params.availability) query.availability = params.availability
   if (params.featured) query.featured = true
   if (params.trending) query.trending = true
   return query

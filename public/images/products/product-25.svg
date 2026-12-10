@@ -1,1 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000"><rect width="800" height="1000" fill="#F7F3EE"/><text x="50%" y="48%" text-anchor="middle" fill="#1A1A1A" font-family="Georgia, serif" font-size="42">Nexa</text><text x="50%" y="55%" text-anchor="middle" fill="#1A1A1A" font-family="sans-serif" font-size="22" opacity="0.7">Product 25</text></svg>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000" role="img" aria-label="women 25">
+  <defs>
+    <linearGradient id="g250" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F7F3EE"/>
+      <stop offset="100%" stop-color="#E8DFD2"/>
+    </linearGradient>
+    <radialGradient id="r250" cx="30%" cy="20%" r="70%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#g250)"/>
+  <rect width="800" height="1000" fill="url(#r250)"/>
+  <circle cx="640" cy="180" r="120" fill="#C4A574" opacity="0.12"/>
+  <circle cx="140" cy="820" r="160" fill="#C4A574" opacity="0.1"/>
+  <path d="M300 220h200l40 120h-60l20 320H300l20-320h-60z" fill="#C4A574" opacity="0.85"/><circle cx="400" cy="190" r="36" fill="#1A1A1A" opacity="0.15"/>
+  <text x="48" y="64" fill="#1A1A1A" font-family="Georgia, 'Times New Roman', serif" font-size="34" font-weight="600">Nexa</text>
+  <text x="48" y="960" fill="#1A1A1A" font-family="DM Sans, Arial, sans-serif" font-size="20" opacity="0.45">women 25</text>
+</svg>

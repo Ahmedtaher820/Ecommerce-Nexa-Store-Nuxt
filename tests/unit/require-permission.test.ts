@@ -56,7 +56,7 @@ describe('getPermissionsForRole + requirePermission gate', () => {
       const roleId = createId()
       await db.insert(schema.roles).values({
         id: roleId,
-        slug,
+        slug: slug as 'super_admin' | 'admin' | 'customer',
         nameEn: slug,
         nameAr: slug
       })

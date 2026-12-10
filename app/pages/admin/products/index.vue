@@ -27,14 +27,41 @@ const form = reactive({
   descriptionEn: '',
   descriptionAr: '',
   price: 100,
-  isFeatured: false
+  isFeatured: false,
+  primaryImageUrl: '/images/products/product-01.svg',
+  galleryImageUrl1: '/images/products/product-01-a.svg',
+  galleryImageUrl2: '/images/products/product-01-b.svg',
+  galleryImageUrl3: ''
 })
 const editForm = reactive({
   nameEn: '',
   nameAr: '',
   price: 100,
-  isActive: true
+  isActive: true,
+  primaryImageUrl: '',
+  galleryImageUrl1: '',
+  galleryImageUrl2: '',
+  galleryImageUrl3: ''
 })
+
+/**
+ * @description Build API image payload from URL fields (skips empty gallery slots)
+ * @param {typeof form} source
+ * @returns {Array<Record<string, unknown>>}
+ */
+function buildImagesFromFields(source: typeof form | typeof editForm) {
+  const gallery = [source.galleryImageUrl1, source.galleryImageUrl2, source.galleryImageUrl3]
+    .map((url) => url.trim())
+    .filter(Boolean)
+  const images: Array<Record<string, unknown>> = []
+  if (source.primaryImageUrl.trim()) {
+    images.push({ url: source.primaryImageUrl.trim(), isPrimary: true, sortOrder: 0 })
+  }
+  gallery.forEach((url, index) => {
+    images.push({ url, isPrimary: false, sortOrder: index + 1 })
+  })
+  return images
+}
 
 /**
  * @description Load products and categories for the admin table
@@ -65,13 +92,17 @@ async function create() {
     price: Number(form.price),
     descriptionEn: form.descriptionEn || 'Product description in English.',
     descriptionAr: form.descriptionAr || 'وصف المنتج بالعربية.',
-    images: [],
+    images: buildImagesFromFields(form),
     variants: [{ sku: `SKU-${Date.now()}`, stock: 10 }]
   })
   dialogOpen.value = false
   form.slug = ''
   form.nameEn = ''
   form.nameAr = ''
+  form.primaryImageUrl = '/images/products/product-01.svg'
+  form.galleryImageUrl1 = '/images/products/product-01-a.svg'
+  form.galleryImageUrl2 = '/images/products/product-01-b.svg'
+  form.galleryImageUrl3 = ''
   await load()
 }
 
@@ -86,6 +117,20 @@ function openEdit(row: Record<string, unknown>) {
   editForm.nameAr = String(row.nameAr || '')
   editForm.price = Number(row.price || 0)
   editForm.isActive = row.isActive !== false
+  const rowImages = Array.isArray(row.images)
+    ? ([...row.images] as Array<Record<string, unknown>>).sort(
+        (a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)
+      )
+    : []
+  const primary =
+    rowImages.find((img) => img.isPrimary)?.url || rowImages[0]?.url || '/images/products/product-01.svg'
+  const gallery = rowImages
+    .filter((img) => !img.isPrimary)
+    .map((img) => String(img.url || ''))
+  editForm.primaryImageUrl = String(primary)
+  editForm.galleryImageUrl1 = gallery[0] || ''
+  editForm.galleryImageUrl2 = gallery[1] || ''
+  editForm.galleryImageUrl3 = gallery[2] || ''
   editOpen.value = true
 }
 
@@ -99,7 +144,8 @@ async function saveEdit() {
     nameEn: editForm.nameEn,
     nameAr: editForm.nameAr,
     price: Number(editForm.price),
-    isActive: editForm.isActive
+    isActive: editForm.isActive,
+    images: buildImagesFromFields(editForm)
   })
   editOpen.value = false
   await load()
@@ -167,6 +213,26 @@ onMounted(load)
           label="Category"
           :options="categories.map((c) => ({ label: String(c.nameEn), value: String(c.id) }))"
         />
+        <AppInput
+          v-model="form.primaryImageUrl"
+          label="Primary image URL"
+          placeholder="/images/products/product-01.svg"
+        />
+        <div v-if="form.primaryImageUrl" class="overflow-hidden rounded-sm border border-sand-200 bg-sand-50">
+          <img :src="form.primaryImageUrl" alt="" class="mx-auto max-h-40 w-full object-contain p-2" >
+        </div>
+        <AppInput v-model="form.galleryImageUrl1" label="Gallery image 1" placeholder="/images/products/product-01-a.svg" />
+        <div v-if="form.galleryImageUrl1" class="overflow-hidden rounded-sm border border-sand-200 bg-sand-50">
+          <img :src="form.galleryImageUrl1" alt="" class="mx-auto max-h-28 w-full object-contain p-2" >
+        </div>
+        <AppInput v-model="form.galleryImageUrl2" label="Gallery image 2" />
+        <div v-if="form.galleryImageUrl2" class="overflow-hidden rounded-sm border border-sand-200 bg-sand-50">
+          <img :src="form.galleryImageUrl2" alt="" class="mx-auto max-h-28 w-full object-contain p-2" >
+        </div>
+        <AppInput v-model="form.galleryImageUrl3" label="Gallery image 3" />
+        <div v-if="form.galleryImageUrl3" class="overflow-hidden rounded-sm border border-sand-200 bg-sand-50">
+          <img :src="form.galleryImageUrl3" alt="" class="mx-auto max-h-28 w-full object-contain p-2" >
+        </div>
         <AppButton type="submit" block data-testid="admin-product-save">{{ t('admin.save') }}</AppButton>
       </form>
     </AppDialog>
@@ -176,6 +242,22 @@ onMounted(load)
         <AppInput v-model="editForm.nameEn" label="Name EN" required />
         <AppInput v-model="editForm.nameAr" label="Name AR" required />
         <AppInput v-model="editForm.price" label="Price" type="number" required />
+        <AppInput v-model="editForm.primaryImageUrl" label="Primary image URL" />
+        <div v-if="editForm.primaryImageUrl" class="overflow-hidden rounded-sm border border-sand-200 bg-sand-50">
+          <img :src="editForm.primaryImageUrl" alt="" class="mx-auto max-h-40 w-full object-contain p-2" >
+        </div>
+        <AppInput v-model="editForm.galleryImageUrl1" label="Gallery image 1" />
+        <div v-if="editForm.galleryImageUrl1" class="overflow-hidden rounded-sm border border-sand-200 bg-sand-50">
+          <img :src="editForm.galleryImageUrl1" alt="" class="mx-auto max-h-28 w-full object-contain p-2" >
+        </div>
+        <AppInput v-model="editForm.galleryImageUrl2" label="Gallery image 2" />
+        <div v-if="editForm.galleryImageUrl2" class="overflow-hidden rounded-sm border border-sand-200 bg-sand-50">
+          <img :src="editForm.galleryImageUrl2" alt="" class="mx-auto max-h-28 w-full object-contain p-2" >
+        </div>
+        <AppInput v-model="editForm.galleryImageUrl3" label="Gallery image 3" />
+        <div v-if="editForm.galleryImageUrl3" class="overflow-hidden rounded-sm border border-sand-200 bg-sand-50">
+          <img :src="editForm.galleryImageUrl3" alt="" class="mx-auto max-h-28 w-full object-contain p-2" >
+        </div>
         <AppButton type="submit" block data-testid="admin-product-update">{{ t('admin.save') }}</AppButton>
       </form>
     </AppDialog>

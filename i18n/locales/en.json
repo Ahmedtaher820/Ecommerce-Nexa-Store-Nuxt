@@ -14,7 +14,9 @@
     "wishlist": "Wishlist",
     "search": "Search",
     "login": "Log in",
-    "logout": "Log out"
+    "logout": "Log out",
+    "menu": "Menu",
+    "language": "Switch language"
   },
   "footer": {
     "tagline": "Elevate your style with quiet luxury essentials.",
@@ -55,6 +57,12 @@
     "sortPopularity": "Popularity",
     "minPrice": "Min price",
     "maxPrice": "Max price",
+    "minRating": "Minimum rating",
+    "anyRating": "Any rating",
+    "brand": "Brand",
+    "allBrands": "All brands",
+    "availability": "Availability",
+    "anyAvailability": "Any availability",
     "applyFilters": "Apply filters",
     "empty": "No products found",
     "emptyHint": "Try adjusting your filters or search terms.",

@@ -78,6 +78,20 @@ export const productsRepository = {
     if (query.minPrice !== undefined) filters.push(gte(products.price, query.minPrice))
     if (query.maxPrice !== undefined) filters.push(lte(products.price, query.maxPrice))
     if (query.minRating !== undefined) filters.push(gte(products.averageRating, query.minRating))
+    if (query.brand) {
+      const brandTerm = `%${query.brand}%`
+      filters.push(or(like(products.brandEn, brandTerm), like(products.brandAr, brandTerm))!)
+    }
+    if (query.availability === 'in_stock') {
+      filters.push(
+        sql`EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = ${products.id} AND pv.stock > 0 AND pv.is_active = 1)`
+      )
+    }
+    if (query.availability === 'out_of_stock') {
+      filters.push(
+        sql`NOT EXISTS (SELECT 1 FROM product_variants pv WHERE pv.product_id = ${products.id} AND pv.stock > 0 AND pv.is_active = 1)`
+      )
+    }
     if (query.featured) filters.push(eq(products.isFeatured, true))
     if (query.trending) filters.push(eq(products.isTrending, true))
     if (query.newArrival) filters.push(eq(products.isNewArrival, true))
@@ -89,6 +103,8 @@ export const productsRepository = {
           like(products.nameAr, term),
           like(products.descriptionEn, term),
           like(products.descriptionAr, term),
+          like(products.brandEn, term),
+          like(products.brandAr, term),
           like(products.slug, term)
         )!
       )
@@ -119,6 +135,20 @@ export const productsRepository = {
       items: items as ProductWithRelations[],
       meta: buildPaginationMeta(totalRow?.value || 0, page, pageSize)
     }
+  },
+
+  /**
+   * @description Distinct brand labels for shop filters
+   * @returns {Promise<Array<{ brandEn: string; brandAr: string }>>}
+   */
+  async listBrands(): Promise<Array<{ brandEn: string; brandAr: string }>> {
+    const db = useDb()
+    const rows = await db
+      .selectDistinct({ brandEn: products.brandEn, brandAr: products.brandAr })
+      .from(products)
+      .where(eq(products.isActive, true))
+      .orderBy(asc(products.brandEn))
+    return rows.filter((row) => Boolean(row.brandEn))
   },
 
   async findBySlug(slug: string): Promise<ProductWithRelations | undefined> {
@@ -220,12 +250,26 @@ export const productsRepository = {
 
   async update(id: string, input: ProductUpdateInput): Promise<ProductWithRelations | undefined> {
     const db = useDb()
-    const { images: _images, variants: _variants, ...productFields } = input
+    const { images, variants: _variants, ...productFields } = input
     if (Object.keys(productFields).length) {
       await db
         .update(products)
         .set({ ...productFields, updatedAt: new Date() })
         .where(eq(products.id, id))
+    }
+    if (images) {
+      await db.delete(productImages).where(eq(productImages.productId, id))
+      for (const [index, image] of images.entries()) {
+        await db.insert(productImages).values({
+          id: createId(),
+          productId: id,
+          url: image.url,
+          altEn: image.altEn || null,
+          altAr: image.altAr || null,
+          sortOrder: image.sortOrder ?? index,
+          isPrimary: image.isPrimary ?? index === 0
+        })
+      }
     }
     return this.findById(id)
   },

@@ -45,7 +45,14 @@ function close() {
       >
         <div class="mb-6 flex items-center justify-between">
           <h2 v-if="title" class="font-display text-2xl">{{ title }}</h2>
-          <button type="button" aria-label="Close" @click="close">✕</button>
+          <button
+            type="button"
+            class="inline-flex h-10 w-10 items-center justify-center rounded-sm text-charcoal transition hover:bg-sand-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tan"
+            aria-label="Close"
+            @click="close"
+          >
+            <AppIcon name="close" :size="20" />
+          </button>
         </div>
         <slot />
       </aside>

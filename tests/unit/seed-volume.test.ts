@@ -35,12 +35,12 @@ describe('seed volume (spec v2)', () => {
     useDb()
   }, 120_000)
 
-  it('seeds at least 8 categories and 40 products', async () => {
+  it('seeds at least 8 categories and 60 products', async () => {
     const db = useDb()
     const [categoriesRow] = await db.select({ value: count() }).from(schema.categories)
     const [productsRow] = await db.select({ value: count() }).from(schema.products)
     expect(categoriesRow?.value ?? 0).toBeGreaterThanOrEqual(8)
-    expect(productsRow?.value ?? 0).toBeGreaterThanOrEqual(40)
+    expect(productsRow?.value ?? 0).toBeGreaterThanOrEqual(60)
   })
 
   it('seeds RBAC roles including super_admin', async () => {

@@ -83,6 +83,17 @@ async function moveToCart(productId: string): Promise<void> {
   await load()
 }
 
+/**
+ * @description Resolve product id from a wishlist row
+ * @param {Record<string, unknown>} item
+ * @returns {string}
+ */
+function productIdOf(item: Record<string, unknown>): string {
+  if (item.productId) return String(item.productId)
+  const product = item.product as { id?: string } | undefined
+  return product?.id ? String(product.id) : ''
+}
+
 onMounted(load)
 </script>
 
@@ -96,20 +107,12 @@ onMounted(load)
     <AppEmptyState v-else-if="!items.length" class="mt-8" :title="t('account.noWishlist')" />
     <div v-else class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
       <div v-for="item in items" :key="String(item.id)">
-        <ProductCard v-if="item.product" :product="item.product as unknown as ProductCardData" />
+        <ProductCard v-if="item.product" :product="(item.product as unknown as ProductCardData)" />
         <div class="mt-2 flex flex-wrap gap-3 text-xs">
-          <button
-            type="button"
-            class="underline"
-            @click="moveToCart(String(item.productId || (item.product as { id?: string } | undefined)?.id || ''))"
-          >
+          <button type="button" class="underline" @click="moveToCart(productIdOf(item))">
             {{ t('shop.addToCart') }}
           </button>
-          <button
-            type="button"
-            class="underline"
-            @click="remove(String(item.productId || (item.product as { id?: string } | undefined)?.id || ''))"
-          >
+          <button type="button" class="underline" @click="remove(productIdOf(item))">
             {{ t('cart.remove') }}
           </button>
         </div>

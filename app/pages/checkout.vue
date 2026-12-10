@@ -3,10 +3,10 @@
  * @description Multi-step checkout with server-aligned shipping, tax, and coupon preview
  * @returns {void}
  */
+import { SHIPPING_RATES, TAX_RATE } from '~/constants/pricing'
+
 definePageMeta({ middleware: ['auth'] })
 useSeoMeta({ robots: 'noindex, nofollow' })
-
-import { SHIPPING_RATES, TAX_RATE } from '~/constants/pricing'
 
 /***************************************
  **** Section Variables Declaration ****

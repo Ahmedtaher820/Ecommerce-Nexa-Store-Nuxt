@@ -18,8 +18,8 @@ const newsletterEmail = ref('')
 const newsletterMessage = ref('')
 const newsletterError = ref('')
 const newsletterLoading = ref(false)
-const heroImage = ['', '/images/products/product-01.svg'].join('')
-const offerImage = ['', '/images/products/product-16.svg'].join('')
+const heroImage = ['/images/hero/hero-home.svg'].join('')
+const offerImage = ['/images/banners/promo-offer.svg'].join('')
 const { items: recentlyViewed, load: loadRecent } = useRecentlyViewed()
 //#endregion
 
@@ -105,7 +105,7 @@ useSeoMeta({
   ogDescription: () => t('footer.tagline'),
   ogType: 'website',
   ogUrl: () => `${siteUrl.value}${homePath.value === '/' ? '' : homePath.value}`,
-  ogImage: () => `${siteUrl.value}/images/products/product-01.svg`,
+  ogImage: () => `${siteUrl.value}/images/hero/hero-home.svg`,
   twitterCard: 'summary_large_image'
 })
 

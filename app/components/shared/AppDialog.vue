@@ -75,11 +75,19 @@ onUnmounted(() => {
       aria-modal="true"
     >
       <button class="absolute inset-0 bg-charcoal/40" type="button" aria-label="Close dialog" @click="close" />
-      <div class="relative w-full rounded-sm bg-cream p-6 shadow-soft" :class="widthClass">
+      <div
+        class="relative max-h-[min(90vh,880px)] w-full overflow-y-auto rounded-sm bg-cream p-6 shadow-soft"
+        :class="widthClass"
+      >
         <div class="mb-4 flex items-start justify-between gap-4">
           <h2 v-if="title" class="font-display text-2xl">{{ title }}</h2>
-          <button type="button" class="text-charcoal/60 hover:text-charcoal" aria-label="Close" @click="close">
-            ✕
+          <button
+            type="button"
+            class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm text-charcoal/60 transition hover:bg-sand-100 hover:text-charcoal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tan"
+            aria-label="Close"
+            @click="close"
+          >
+            <AppIcon name="close" :size="18" />
           </button>
         </div>
         <slot />

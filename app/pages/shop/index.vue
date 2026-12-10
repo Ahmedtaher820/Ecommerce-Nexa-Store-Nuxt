@@ -32,8 +32,25 @@ function listParamsFromRoute() {
     categoryId: q.categoryId ? String(q.categoryId) : undefined,
     sort: q.sort ? String(q.sort) : undefined,
     minPrice: q.minPrice ? Number(q.minPrice) : undefined,
-    maxPrice: q.maxPrice ? Number(q.maxPrice) : undefined
+    maxPrice: q.maxPrice ? Number(q.maxPrice) : undefined,
+    minRating: q.minRating ? Number(q.minRating) : undefined,
+    brand: q.brand ? String(q.brand) : undefined,
+    availability: q.availability ? String(q.availability) : undefined
   }
+}
+
+/**
+ * @description Navigate to shop with an explicit query map (locale-aware, preserves query)
+ * @param {Record<string, string | undefined>} query
+ * @returns {Promise<void>}
+ */
+async function navigateShop(query: Record<string, string | undefined>): Promise<void> {
+  const clean: Record<string, string> = {}
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== '') clean[key] = value
+  }
+  // localePath(string) + separate query — object form can drop query in some i18n versions
+  await navigateTo({ path: localePath('/shop'), query: clean })
 }
 //#endregion
 
@@ -43,6 +60,10 @@ function listParamsFromRoute() {
 //#region Async Data
 const { data: categoriesRes } = await useAsyncData('shop-categories', () =>
   productService.categories()
+)
+
+const { data: brandsRes } = await useAsyncData('shop-brands', () =>
+  $fetch<{ data: Array<{ brandEn: string; brandAr: string }> }>('/api/products/brands')
 )
 
 const { data: productsRes, pending } = await useAsyncData(
@@ -56,7 +77,15 @@ const { data: productsRes, pending } = await useAsyncData(
  **** Section Computed Variables  ******
  **************************************/
 //#region Computed
+const { locale } = useI18n()
 const categories = computed(() => (categoriesRes.value?.data || []) as CategoryData[])
+const brands = computed(() => {
+  const rows = brandsRes.value?.data || []
+  return rows.map((row) => ({
+    value: row.brandEn,
+    label: locale.value === 'ar' && row.brandAr ? row.brandAr : row.brandEn
+  }))
+})
 const products = computed(() => (productsRes.value?.data || []) as ProductCardData[])
 const meta = computed(() => (productsRes.value?.meta || null) as PaginationMeta | null)
 const total = computed(() => meta.value?.total || 0)
@@ -74,12 +103,7 @@ const totalPages = computed(() => meta.value?.totalPages || 1)
  */
 async function applyFilters(): Promise<void> {
   mobileFiltersOpen.value = false
-  await navigateTo(
-    localePath({
-      path: '/shop',
-      query: { ...toQuery(), page: '1' }
-    })
-  )
+  await navigateShop({ ...toQuery(), page: '1' })
 }
 
 /**
@@ -97,12 +121,10 @@ async function clearFilters(): Promise<void> {
  * @returns {Promise<void>}
  */
 async function onPage(next: number): Promise<void> {
-  await navigateTo(
-    localePath({
-      path: '/shop',
-      query: { ...route.query, page: String(next) }
-    })
-  )
+  await navigateShop({
+    ...(route.query as Record<string, string>),
+    page: String(next)
+  })
 }
 //#endregion
 
@@ -134,18 +156,25 @@ useHead(() => ({
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
         <h1 class="heading-display text-4xl md:text-5xl">{{ t('shop.title') }}</h1>
-        <p class="mt-2 text-sm text-charcoal/60">{{ total }} products</p>
+        <p class="mt-2 text-sm text-charcoal/60" data-testid="shop-result-count">{{ total }} products</p>
       </div>
       <div class="flex items-center gap-3">
         <button
           v-if="activeCount"
           type="button"
           class="text-sm underline"
+          data-testid="clear-filters"
           @click="clearFilters"
         >
           Clear filters ({{ activeCount }})
         </button>
-        <AppButton class="lg:hidden" variant="secondary" size="sm" @click="mobileFiltersOpen = true">
+        <AppButton
+          class="lg:hidden"
+          variant="secondary"
+          size="sm"
+          data-testid="open-mobile-filters"
+          @click="mobileFiltersOpen = true"
+        >
           {{ t('shop.applyFilters') }}
         </AppButton>
       </div>
@@ -156,6 +185,7 @@ useHead(() => ({
         <ProductFilters
           :model-value="filters"
           :categories="categories"
+          :brands="brands"
           @update:model-value="Object.assign(filters, $event)"
           @apply="applyFilters"
         />
@@ -169,10 +199,10 @@ useHead(() => ({
           :title="t('shop.empty')"
           :description="t('shop.emptyHint')"
         >
-          <AppButton @click="clearFilters">Clear filters</AppButton>
+          <AppButton data-testid="empty-clear-filters" @click="clearFilters">Clear filters</AppButton>
         </AppEmptyState>
         <div v-else>
-          <div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+          <div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3" data-testid="shop-product-grid">
             <ProductCard v-for="product in products" :key="product.id" :product="product" />
           </div>
           <div v-if="totalPages > 1" class="mt-10">
@@ -186,6 +216,7 @@ useHead(() => ({
       <ProductFilters
         :model-value="filters"
         :categories="categories"
+        :brands="brands"
         @update:model-value="Object.assign(filters, $event)"
         @apply="applyFilters"
       />
