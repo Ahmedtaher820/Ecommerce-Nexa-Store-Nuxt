@@ -1,4 +1,9 @@
 <script setup lang="ts">
+/**
+ * @description Primary interactive button / link used across storefront and admin
+ * @param {AppButtonProps} props - variant, size, loading, block, optional NuxtLink `to`
+ * @returns {void}
+ */
 import type { AppButtonProps } from '~/interfaces/ui'
 /***************************************
  **** Section Props Declaration  ******
