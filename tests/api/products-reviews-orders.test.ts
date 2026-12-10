@@ -54,16 +54,34 @@ describe('API products / reviews / orders', () => {
       fullName: 'Orders Tester'
     })
 
-    const catalog = await productsService.list({ page: 1, pageSize: 2 })
+    const catalog = await productsService.list({ page: 1, pageSize: 12 })
     expect(catalog.items.length).toBeGreaterThan(0)
-    const product = catalog.items[0]!
-    const detail = await productsService.getBySlug(product.slug)
-    expect(detail.slug).toBe(product.slug)
 
-    const variantId = detail.variants?.[0]?.id
+    let product = catalog.items[0]!
+    let detail = await productsService.getBySlug(product.slug)
+    let stocked = detail.variants?.find((variant) => Number(variant.stock) > 0)
+
+    if (!stocked) {
+      for (const candidate of catalog.items.slice(1)) {
+        const candidateDetail = await productsService.getBySlug(candidate.slug)
+        const candidateStock = candidateDetail.variants?.find(
+          (variant) => Number(variant.stock) > 0
+        )
+        if (candidateStock) {
+          product = candidate
+          detail = candidateDetail
+          stocked = candidateStock
+          break
+        }
+      }
+    }
+
+    expect(detail.slug).toBe(product.slug)
+    expect(stocked?.id).toBeTruthy()
+
     await cartService.addItem(user.id, {
       productId: product.id,
-      variantId,
+      variantId: stocked!.id,
       quantity: 1
     })
 

@@ -19,7 +19,28 @@ export default defineEventHandler(async (event) => {
     .from(categories)
     .where(eq(categories.isActive, true))
 
-  const staticPaths = ['/', '/shop', '/search', '/ar', '/ar/shop', '/ar/search']
+  const staticPaths = [
+    '/',
+    '/shop',
+    '/search',
+    '/collections',
+    '/about',
+    '/contact',
+    '/faq',
+    '/shipping-returns',
+    '/privacy',
+    '/terms',
+    '/ar',
+    '/ar/shop',
+    '/ar/search',
+    '/ar/collections',
+    '/ar/about',
+    '/ar/contact',
+    '/ar/faq',
+    '/ar/shipping-returns',
+    '/ar/privacy',
+    '/ar/terms'
+  ]
   const urls: string[] = []
 
   for (const path of staticPaths) {
@@ -29,6 +50,12 @@ export default defineEventHandler(async (event) => {
   }
 
   for (const cat of categoryRows) {
+    urls.push(
+      `<url><loc>${site}/collections/${encodeURIComponent(cat.slug)}</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>`
+    )
+    urls.push(
+      `<url><loc>${site}/ar/collections/${encodeURIComponent(cat.slug)}</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>`
+    )
     urls.push(
       `<url><loc>${site}/shop?category=${encodeURIComponent(cat.slug)}</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>`
     )

@@ -1,14 +1,19 @@
-import { existsSync, mkdirSync, unlinkSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { createClient } from '@libsql/client'
+import { existsSync, unlinkSync } from 'node:fs'
+import type { Client } from '@libsql/client'
+import {
+  createAppLibsqlClient,
+  getDatabaseUrl,
+  isRemoteDatabaseUrl,
+  resolveLocalDbPath
+} from '../server/database/connection'
 
 /**
- * @description Resolve SQLite file path from DATABASE_URL
+ * @description Resolve SQLite file path from a local DATABASE_URL
  * @param {string} [databaseUrl]
  * @returns {string}
  */
-export function resolveDbPath(databaseUrl = process.env.DATABASE_URL || 'file:./data/nexa.db'): string {
-  return resolve(process.cwd(), databaseUrl.startsWith('file:') ? databaseUrl.slice(5) : databaseUrl)
+export function resolveDbPath(databaseUrl = getDatabaseUrl()): string {
+  return resolveLocalDbPath(databaseUrl)
 }
 
 /**
@@ -36,63 +41,84 @@ export function tryUnlinkDatabase(dbPath: string): boolean {
 }
 
 /**
- * @description Drop all user tables via libsql so seed can rebuild while a process holds the file open
+ * @description Drop all user tables via an open libsql client
+ * @param {Client} client
+ * @returns {Promise<number>} number of tables dropped
+ */
+export async function wipeDatabaseViaClient(client: Client): Promise<number> {
+  await client.execute('PRAGMA foreign_keys = OFF')
+  const result = await client.execute(
+    `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`
+  )
+  const tables = result.rows
+    .map((row) => {
+      const record = row as Record<string, unknown>
+      return String(record.name ?? record[0] ?? '')
+    })
+    .filter(Boolean)
+
+  for (const table of tables) {
+    await client.execute(`DROP TABLE IF EXISTS "${table.replace(/"/g, '""')}"`)
+  }
+
+  const leftovers = await client.execute(
+    `SELECT name, type FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'`
+  )
+  for (const row of leftovers.rows) {
+    const record = row as Record<string, unknown>
+    const name = String(record.name ?? record[0] ?? '')
+    const type = String(record.type ?? record[1] ?? '')
+    if (!name) continue
+    if (type === 'view') {
+      await client.execute(`DROP VIEW IF EXISTS "${name.replace(/"/g, '""')}"`)
+    }
+  }
+
+  await client.execute('PRAGMA foreign_keys = ON')
+  try {
+    await client.execute('VACUUM')
+  } catch {
+    // VACUUM can fail under concurrent readers; tables are already gone.
+  }
+  return tables.length
+}
+
+/**
+ * @description Drop all user tables via libsql for a local file path (EBUSY fallback)
  * @param {string} dbPath
  * @returns {Promise<number>} number of tables dropped
  */
 export async function wipeDatabaseViaSql(dbPath: string): Promise<number> {
-  const client = createClient({ url: `file:${dbPath}` })
+  const client = createAppLibsqlClient(`file:${dbPath}`)
   try {
-    await client.execute('PRAGMA foreign_keys = OFF')
-    const result = await client.execute(
-      `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`
-    )
-    const tables = result.rows
-      .map((row) => {
-        const record = row as Record<string, unknown>
-        return String(record.name ?? record[0] ?? '')
-      })
-      .filter(Boolean)
-
-    for (const table of tables) {
-      await client.execute(`DROP TABLE IF EXISTS "${table.replace(/"/g, '""')}"`)
-    }
-
-    const leftovers = await client.execute(
-      `SELECT name, type FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'`
-    )
-    for (const row of leftovers.rows) {
-      const record = row as Record<string, unknown>
-      const name = String(record.name ?? record[0] ?? '')
-      const type = String(record.type ?? record[1] ?? '')
-      if (!name) continue
-      if (type === 'view') {
-        await client.execute(`DROP VIEW IF EXISTS "${name.replace(/"/g, '""')}"`)
-      }
-    }
-
-    await client.execute('PRAGMA foreign_keys = ON')
-    try {
-      await client.execute('VACUUM')
-    } catch {
-      // VACUUM can fail under concurrent readers; tables are already gone.
-    }
-    return tables.length
+    return await wipeDatabaseViaClient(client)
   } finally {
     client.close()
   }
 }
 
 /**
- * @description Reset local SQLite for reseeding; falls back to SQL wipe when Windows locks the file
+ * @description Reset DB for reseeding — local file unlink/SQL wipe, or remote Turso SQL wipe
  * @param {string} [databaseUrl]
  * @returns {Promise<'missing' | 'unlinked' | 'sql-wipe'>}
  */
 export async function resetDatabase(
-  databaseUrl = process.env.DATABASE_URL || 'file:./data/nexa.db'
+  databaseUrl = getDatabaseUrl()
 ): Promise<'missing' | 'unlinked' | 'sql-wipe'> {
+  if (isRemoteDatabaseUrl(databaseUrl)) {
+    const client = createAppLibsqlClient(databaseUrl)
+    try {
+      const dropped = await wipeDatabaseViaClient(client)
+      console.log(
+        `Reset remote database via SQL wipe (${dropped} tables dropped) at ${databaseUrl}`
+      )
+      return 'sql-wipe'
+    } finally {
+      client.close()
+    }
+  }
+
   const dbPath = resolveDbPath(databaseUrl)
-  mkdirSync(dirname(dbPath), { recursive: true })
 
   if (!existsSync(dbPath)) {
     console.log(`No existing database at ${dbPath} — nothing to reset`)

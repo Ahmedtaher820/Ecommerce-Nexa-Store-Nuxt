@@ -1,15 +1,15 @@
-import { mkdirSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { createClient } from '@libsql/client'
+import { resolve } from 'node:path'
 import { drizzle } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
+import { createAppLibsqlClient, getDatabaseUrl, isRemoteDatabaseUrl } from '../server/database/connection'
 
-const raw = process.env.DATABASE_URL || 'file:./data/nexa.db'
-const dbPath = resolve(process.cwd(), raw.startsWith('file:') ? raw.slice(5) : raw)
-mkdirSync(dirname(dbPath), { recursive: true })
-
-const client = createClient({ url: `file:${dbPath}` })
+const databaseUrl = getDatabaseUrl()
+const client = createAppLibsqlClient(databaseUrl)
 const db = drizzle(client)
 await migrate(db, { migrationsFolder: resolve(process.cwd(), 'server/database/migrations') })
 client.close()
-console.log(`Migrated database at ${dbPath}`)
+console.log(
+  isRemoteDatabaseUrl(databaseUrl)
+    ? `Migrated remote database at ${databaseUrl}`
+    : `Migrated database at ${databaseUrl}`
+)

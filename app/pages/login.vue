@@ -16,6 +16,7 @@ definePageMeta({
  **************************************/
 //#region Variables
 const { t } = useI18n()
+const localePath = useLocalePath()
 const authStore = useAuthStore()
 const authService = useAuthService()
 const email = ref('customer@nexa.local')
@@ -38,7 +39,7 @@ async function onSubmit(): Promise<void> {
   try {
     const res = await authService.login({ email: email.value, password: password.value })
     authStore.setUser(res.data)
-    await navigateTo('/')
+    await navigateTo(localePath('/'))
   } catch (error: unknown) {
     errorMessage.value = error instanceof Error ? error.message : 'Login failed'
   } finally {
@@ -77,6 +78,6 @@ async function onSubmit(): Promise<void> {
         {{ t('auth.login') }}
       </button>
     </form>
-    <NuxtLink class="mt-4 text-sm underline" to="/register">{{ t('auth.register') }}</NuxtLink>
+    <NuxtLink class="mt-4 text-sm underline" :to="localePath('/register')">{{ t('auth.register') }}</NuxtLink>
   </section>
 </template>

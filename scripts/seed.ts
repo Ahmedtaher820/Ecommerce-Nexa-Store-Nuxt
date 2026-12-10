@@ -1,6 +1,5 @@
 import { resolve } from 'node:path'
 import { existsSync, readFileSync } from 'node:fs'
-import { createClient } from '@libsql/client'
 import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/libsql'
 import bcrypt from 'bcryptjs'
@@ -10,6 +9,11 @@ import {
   ALL_PERMISSION_KEYS,
   ROLE_PERMISSION_MAP
 } from '../server/constants/permissions'
+import {
+  createAppLibsqlClient,
+  getDatabaseUrl,
+  isRemoteDatabaseUrl
+} from '../server/database/connection'
 
 /**
  * @description Load .env key/value pairs into process.env when missing
@@ -31,9 +35,8 @@ function loadDotEnv() {
 
 loadDotEnv()
 
-const raw = process.env.DATABASE_URL || 'file:./data/nexa.db'
-const dbPath = resolve(process.cwd(), raw.startsWith('file:') ? raw.slice(5) : raw)
-const client = createClient({ url: `file:${dbPath}` })
+const databaseUrl = getDatabaseUrl()
+const client = createAppLibsqlClient(databaseUrl)
 const db = drizzle(client, { schema })
 
 const adminEmail = process.env.SEED_ADMIN_EMAIL || 'admin@nexa.local'
@@ -1087,7 +1090,11 @@ async function main() {
       .where(eq(schema.products.id, productId))
   }
 
-  console.log('Seed complete')
+  console.log(
+    isRemoteDatabaseUrl(databaseUrl)
+      ? `Seed complete (remote Turso/libsql: ${databaseUrl})`
+      : `Seed complete (local: ${databaseUrl})`
+  )
   console.log(`Super Admin: superadmin@nexa.local / SuperAdmin123!`)
   console.log(`Admin: ${adminEmail} / ${adminPassword}`)
   console.log(`Customer: ${customerEmail} / ${customerPassword}`)

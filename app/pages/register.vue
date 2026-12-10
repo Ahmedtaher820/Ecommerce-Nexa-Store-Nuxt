@@ -16,6 +16,7 @@ definePageMeta({
  **************************************/
 //#region Variables
 const { t } = useI18n()
+const localePath = useLocalePath()
 const authStore = useAuthStore()
 const authService = useAuthService()
 const fullName = ref('')
@@ -43,7 +44,7 @@ async function onSubmit(): Promise<void> {
       password: password.value
     })
     authStore.setUser(res.data)
-    await navigateTo('/')
+    await navigateTo(localePath('/'))
   } catch (error: unknown) {
     errorMessage.value = error instanceof Error ? error.message : 'Registration failed'
   } finally {

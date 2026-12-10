@@ -3,10 +3,10 @@
 ## Prerequisites
 
 - Node.js 20+ (CI/dev used 22.x)
-- SQLite file writable path (or migrate to hosted libsql/Postgres later)
+- Local SQLite file **or** hosted Turso/libsql (`DATABASE_URL` + `TURSO_AUTH_TOKEN`)
 - Environment variables from `.env.example`
 
-## Build & start
+## Build & start (single node / local prod)
 
 ```bash
 npm ci
@@ -19,12 +19,36 @@ node .output/server/index.mjs
 
 Nuxt/Nitro listens on `HOST`/`PORT` (default 3000). Put TLS termination in front (nginx, Caddy, cloud load balancer).
 
+## Deploy on Vercel
+
+Nuxt auto-detects the Vercel Nitro preset. File SQLite (`file:./data/nexa.db`) **will not persist** on serverless — use Turso.
+
+1. Create a Turso database and copy the `libsql://…` URL + auth token.
+2. Locally (with Turso env in `.env`): `npm run db:migrate` then `npm run db:seed` once.
+3. Import the GitHub repo into Vercel.
+4. Set env vars (Production + Preview as needed):
+
+| Variable | Notes |
+| --- | --- |
+| `DATABASE_URL` | `libsql://…` Turso URL (default locally: `file:./data/nexa.db`) |
+| `TURSO_AUTH_TOKEN` | Turso token (`DATABASE_AUTH_TOKEN` alias also works) |
+| `NUXT_SESSION_PASSWORD` | ≥ 32 chars, unique per environment |
+| `NUXT_SESSION_COOKIE_SECURE` | `true` on HTTPS |
+| `NUXT_PUBLIC_SITE_URL` | Public HTTPS origin |
+| `NUXT_PUBLIC_APP_NAME` | Optional branding |
+
+5. Deploy. Do not commit `.env` or rely on a `data/` directory at runtime on Vercel.
+
+Connection logic lives in `server/database/connection.ts` (used by `client.ts`, Drizzle config, seed/migrate/reset).
+
 ## Environment
 
 | Variable | Scope | Notes |
 | --- | --- | --- |
 | `NUXT_SESSION_PASSWORD` | Server | ≥ 32 chars, unique per environment |
-| `DATABASE_URL` | Server | e.g. `file:./data/nexa.db` |
+| `NUXT_SESSION_COOKIE_SECURE` | Server | `true` behind HTTPS |
+| `DATABASE_URL` | Server | `file:./data/nexa.db` or `libsql://…` |
+| `TURSO_AUTH_TOKEN` | Server | Required for remote libsql/Turso |
 | `NUXT_PUBLIC_APP_NAME` | Public | Branding |
 | `NUXT_PUBLIC_SITE_URL` | Public | Canonical/OG/sitemap base — must be the public HTTPS origin |
 
@@ -41,8 +65,8 @@ Never put secrets in `runtimeConfig.public`.
 
 ## Rollback
 
-Keep previous `.output` artifact + DB backup. Restore artifact, point process manager at it, restore DB file if schema changed incompatibly.
+Keep previous `.output` artifact + DB backup (or Turso restore). Restore artifact, point process manager at it, restore DB if schema changed incompatibly.
 
 ## Hosting notes
 
-Single-node SQLite is fine for portfolio/demo. For multi-instance production, move DB to a networked engine and shared object storage for uploads before horizontal scale.
+Local file SQLite is fine for portfolio/demo on a single node. Vercel (and any multi-instance host) must use networked libsql/Turso (or another remote engine) before horizontal scale.

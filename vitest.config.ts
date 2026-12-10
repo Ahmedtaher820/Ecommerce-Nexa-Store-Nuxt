@@ -8,7 +8,14 @@ export default defineConfig({
     include: ['tests/unit/**/*.{test,spec}.ts', 'tests/api/**/*.{test,spec}.ts'],
     setupFiles: ['tests/unit/setup.ts'],
     testTimeout: 60_000,
-    hookTimeout: 120_000
+    hookTimeout: 120_000,
+    // Windows agents with tight RAM: avoid forking a pool of workers (OOM / IPC closed)
+    pool: 'forks',
+    poolOptions: {
+      forks: {
+        singleFork: true
+      }
+    }
   },
   resolve: {
     alias: {

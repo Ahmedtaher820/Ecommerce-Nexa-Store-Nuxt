@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * @description Storefront home with SSR catalog sections, testimonials, and newsletter POST
+ * @description Storefront home with SSR catalog sections, motion, testimonials, and newsletter
  * @returns {void}
  */
 import type { CategoryData, ProductCardData } from '~/interfaces/product'
@@ -14,12 +14,13 @@ const localePath = useLocalePath()
 const { text } = useLocalized()
 const productService = useProductService()
 const newsletterService = useNewsletterService()
+const { fadeUp, staggerCard, heroMotion } = useMotionPresets()
 const newsletterEmail = ref('')
 const newsletterMessage = ref('')
 const newsletterError = ref('')
 const newsletterLoading = ref(false)
-const heroImage = ['/images/hero/hero-home.svg'].join('')
-const offerImage = ['/images/banners/promo-offer.svg'].join('')
+const heroImage = '/images/hero/hero-home.svg'
+const offerImage = '/images/banners/promo-offer.svg'
 const { items: recentlyViewed, load: loadRecent } = useRecentlyViewed()
 //#endregion
 
@@ -28,17 +29,20 @@ const { items: recentlyViewed, load: loadRecent } = useRecentlyViewed()
  **************************************/
 //#region Async Data
 const { data: homeData, pending } = await useAsyncData('home-catalog', async () => {
-  const [featuredRes, trendingRes, newRes, categoriesRes, testimonialsRes] = await Promise.all([
-    productService.list({ featured: true, pageSize: 4 }),
-    productService.list({ trending: true, pageSize: 4 }),
-    productService.list({ pageSize: 4, sort: 'newest' }),
-    productService.categories(),
-    productService.testimonials()
-  ])
+  const [featuredRes, trendingRes, newRes, bestRes, categoriesRes, testimonialsRes] =
+    await Promise.all([
+      productService.list({ featured: true, pageSize: 8 }),
+      productService.list({ trending: true, pageSize: 8 }),
+      productService.list({ pageSize: 8, sort: 'newest' }),
+      productService.list({ pageSize: 8, sort: 'popularity' }),
+      productService.categories(),
+      productService.testimonials()
+    ])
   return {
     featured: (featuredRes.data || []) as ProductCardData[],
     trending: (trendingRes.data || []) as ProductCardData[],
     newArrivals: (newRes.data || []) as ProductCardData[],
+    bestSellers: (bestRes.data || []) as ProductCardData[],
     categories: ((categoriesRes.data || []) as CategoryData[]).slice(0, 3),
     testimonials: testimonialsRes.data || []
   }
@@ -52,8 +56,12 @@ const { data: homeData, pending } = await useAsyncData('home-catalog', async () 
 const featured = computed(() => homeData.value?.featured || [])
 const trending = computed(() => homeData.value?.trending || [])
 const newArrivals = computed(() => homeData.value?.newArrivals || [])
+const bestSellers = computed(() => homeData.value?.bestSellers || [])
 const categories = computed(() => homeData.value?.categories || [])
 const testimonials = computed(() => homeData.value?.testimonials || [])
+const marqueeProducts = computed(() =>
+  featured.value.length ? featured.value : newArrivals.value
+)
 //#endregion
 
 /***************************************
@@ -73,7 +81,7 @@ async function subscribeNewsletter(): Promise<void> {
       email: newsletterEmail.value,
       locale: locale.value === 'ar' ? 'ar' : 'en'
     })
-    newsletterMessage.value = 'Subscribed successfully'
+    newsletterMessage.value = t('home.newsletterSuccess')
     newsletterEmail.value = ''
   } catch (error: unknown) {
     newsletterError.value = error instanceof Error ? error.message : t('errors.generic')
@@ -95,7 +103,9 @@ onMounted(() => loadRecent())
  **************************************/
 //#region Meta
 const config = useRuntimeConfig()
-const siteUrl = computed(() => String(config.public.siteUrl || 'http://localhost:3000').replace(/\/$/, ''))
+const siteUrl = computed(() =>
+  String(config.public.siteUrl || 'http://localhost:3000').replace(/\/$/, '')
+)
 const homePath = computed(() => localePath('/'))
 
 useSeoMeta({
@@ -131,20 +141,27 @@ useHead(() => ({
   <div>
     <section class="relative min-h-[78vh] overflow-hidden bg-sand-100">
       <img
+        v-motion="heroMotion"
         :src="heroImage"
         alt=""
         class="hero-media absolute inset-0 h-full w-full object-cover opacity-90"
+        @error="($event.target as HTMLImageElement).src = '/images/hero/hero-home.svg'"
       >
       <div class="absolute inset-0 bg-gradient-to-r from-cream/95 via-cream/70 to-transparent rtl:bg-gradient-to-l" />
       <div class="relative mx-auto flex min-h-[78vh] max-w-6xl items-center px-4 py-20">
-        <div class="hero-copy max-w-xl">
+        <div v-motion="fadeUp" class="hero-copy max-w-xl">
           <p class="text-xs uppercase tracking-[0.25em] text-tan">{{ t('home.heroEyebrow') }}</p>
           <h1 class="heading-display mt-4 text-5xl md:text-7xl">Nexa</h1>
           <p class="mt-2 font-display text-3xl text-charcoal/80 md:text-4xl">{{ t('home.heroTitle') }}</p>
           <p class="mt-5 max-w-md text-base text-charcoal/75">{{ t('home.backendReady') }}</p>
           <div class="mt-8 flex flex-wrap gap-3">
-            <AppButton :to="localePath('/shop')" size="lg">{{ t('home.heroCta') }} <span class="ms-1 inline-block rtl:rotate-180">→</span></AppButton>
-            <AppButton :to="localePath('/shop')" variant="secondary" size="lg">{{ t('nav.collections') }}</AppButton>
+            <AppButton :to="localePath('/shop')" size="lg">
+              {{ t('home.heroCta') }}
+              <span class="ms-1 inline-block rtl:rotate-180">→</span>
+            </AppButton>
+            <AppButton :to="localePath('/collections')" variant="secondary" size="lg">
+              {{ t('nav.collections') }}
+            </AppButton>
           </div>
         </div>
       </div>
@@ -159,23 +176,31 @@ useHead(() => ({
       </div>
     </section>
 
+    <section class="mx-auto max-w-6xl px-4 py-12">
+      <ProductMarquee :products="marqueeProducts" :label="t('home.marqueeLabel')" />
+    </section>
+
     <section class="mx-auto max-w-6xl px-4 py-16">
       <div class="mb-8 flex items-end justify-between gap-4">
         <h2 class="heading-display text-3xl md:text-4xl">{{ t('home.trending') }}</h2>
-        <NuxtLink class="text-sm text-tan hover:underline" :to="localePath('/shop')">{{ t('home.viewAll') }} →</NuxtLink>
+        <NuxtLink class="text-sm text-tan hover:underline" :to="localePath('/collections')">
+          {{ t('home.viewAll') }} →
+        </NuxtLink>
       </div>
       <div class="grid gap-4 md:grid-cols-3">
         <NuxtLink
           v-for="(category, index) in categories"
           :key="category.id"
-          :to="localePath({ path: '/shop', query: { categoryId: category.id } })"
+          v-motion="staggerCard(index)"
+          :to="localePath(`/collections/${category.slug}`)"
           class="reveal-card group relative aspect-[3/4] overflow-hidden rounded-sm bg-sand-100"
-          :style="{ animationDelay: `${Math.min(index, 6) * 70}ms` }"
         >
           <img
-            :src="category.imageUrl || ['', '/images/categories/category-1.svg'].join('')"
+            :src="category.imageUrl || '/images/categories/category-1.svg'"
             :alt="text(category as unknown as Record<string, unknown>, 'name')"
-            class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+            class="h-full w-full object-cover transition duration-500 motion-safe:group-hover:scale-105"
+            loading="lazy"
+            @error="($event.target as HTMLImageElement).src = '/images/categories/category-1.svg'"
           >
           <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-charcoal/70 to-transparent p-4 text-cream">
             <p class="font-display text-2xl">{{ text(category as unknown as Record<string, unknown>, 'name') }}</p>
@@ -186,13 +211,18 @@ useHead(() => ({
 
     <section class="bg-charcoal text-cream">
       <div class="mx-auto grid max-w-6xl items-center gap-8 px-4 py-16 md:grid-cols-2">
-        <div>
+        <div v-motion="fadeUp">
           <p class="text-xs uppercase tracking-[0.2em] text-tan">{{ t('home.specialOffer') }}</p>
           <h2 class="heading-display mt-3 text-4xl text-cream md:text-5xl">{{ t('home.offerTitle') }}</h2>
           <p class="mt-4 text-cream/70">{{ t('home.offerBody') }}</p>
           <AppButton class="mt-8" :to="localePath('/shop')" variant="secondary">{{ t('home.heroCta') }}</AppButton>
         </div>
-        <img :src="offerImage" alt="" class="aspect-[4/3] w-full rounded-sm object-cover" >
+        <img
+          :src="offerImage"
+          alt=""
+          class="aspect-[4/3] w-full rounded-sm object-cover"
+          @error="($event.target as HTMLImageElement).src = '/images/banners/promo-offer.svg'"
+        >
       </div>
     </section>
 
@@ -202,29 +232,62 @@ useHead(() => ({
         <AppSkeleton v-for="n in 4" :key="n" class-name="aspect-[4/5]" />
       </div>
       <div v-else class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        <ProductCard v-for="product in featured" :key="product.id" :product="product" />
+        <div
+          v-for="(product, index) in featured.slice(0, 4)"
+          :key="product.id"
+          v-motion="staggerCard(index)"
+        >
+          <ProductCard :product="product" />
+        </div>
       </div>
     </section>
 
     <section class="bg-cream-50">
       <div class="mx-auto max-w-6xl px-4 py-16">
-        <h2 class="heading-display mb-8 text-3xl">{{ t('home.trending') }}</h2>
+        <h2 class="heading-display mb-8 text-3xl">{{ t('home.bestSellers') }}</h2>
         <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          <ProductCard v-for="product in trending" :key="product.id" :product="product" />
+          <div
+            v-for="(product, index) in bestSellers.slice(0, 4)"
+            :key="product.id"
+            v-motion="staggerCard(index)"
+          >
+            <ProductCard :product="product" />
+          </div>
         </div>
       </div>
     </section>
 
     <section class="mx-auto max-w-6xl px-4 py-16">
-      <h2 class="heading-display mb-8 text-3xl">New arrivals</h2>
+      <h2 class="heading-display mb-8 text-3xl">{{ t('home.newArrivals') }}</h2>
       <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        <ProductCard v-for="product in newArrivals" :key="product.id" :product="product" />
+        <div
+          v-for="(product, index) in newArrivals.slice(0, 4)"
+          :key="product.id"
+          v-motion="staggerCard(index)"
+        >
+          <ProductCard :product="product" />
+        </div>
       </div>
     </section>
 
-    <section v-if="recentlyViewed.length" class="border-t border-sand-200 bg-cream-50">
+    <section v-if="trending.length" class="border-t border-sand-200 bg-cream-50">
       <div class="mx-auto max-w-6xl px-4 py-16">
-        <h2 class="heading-display mb-8 text-3xl">Recently viewed</h2>
+        <h2 class="heading-display mb-8 text-3xl">{{ t('home.trending') }}</h2>
+        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div
+            v-for="(product, index) in trending.slice(0, 4)"
+            :key="product.id"
+            v-motion="staggerCard(index)"
+          >
+            <ProductCard :product="product" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section v-if="recentlyViewed.length" class="border-t border-sand-200">
+      <div class="mx-auto max-w-6xl px-4 py-16">
+        <h2 class="heading-display mb-8 text-3xl">{{ t('home.recentlyViewed') }}</h2>
         <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           <ProductCard v-for="product in recentlyViewed" :key="product.id" :product="product" />
         </div>
@@ -232,11 +295,12 @@ useHead(() => ({
     </section>
 
     <section v-if="testimonials.length" class="mx-auto max-w-6xl px-4 py-16">
-      <h2 class="heading-display mb-8 text-3xl">Testimonials</h2>
+      <h2 class="heading-display mb-8 text-3xl">{{ t('home.testimonials') }}</h2>
       <div class="grid gap-6 md:grid-cols-3">
         <article
-          v-for="item in testimonials"
+          v-for="(item, index) in testimonials"
           :key="String(item.id)"
+          v-motion="staggerCard(index)"
           class="rounded-sm border border-sand-200 bg-cream-50 p-5"
         >
           <AppRating :value="Number(item.rating || 0)" />
@@ -249,11 +313,11 @@ useHead(() => ({
 
     <section class="border-t border-sand-200 bg-cream px-4 py-16">
       <div class="mx-auto max-w-xl text-center">
-        <h2 class="heading-display text-3xl">Newsletter</h2>
+        <h2 class="heading-display text-3xl">{{ t('home.newsletterTitle') }}</h2>
         <p class="mt-3 text-sm text-charcoal/70">{{ t('footer.tagline') }}</p>
         <form class="mt-6 flex gap-3" @submit.prevent="subscribeNewsletter">
           <AppInput v-model="newsletterEmail" type="email" placeholder="you@email.com" class="flex-1" required />
-          <AppButton type="submit" :loading="newsletterLoading">Join</AppButton>
+          <AppButton type="submit" :loading="newsletterLoading">{{ t('home.newsletterJoin') }}</AppButton>
         </form>
         <p v-if="newsletterMessage" class="mt-3 text-sm text-emerald-700">{{ newsletterMessage }}</p>
         <p v-if="newsletterError" class="mt-3 text-sm text-red-600">{{ newsletterError }}</p>

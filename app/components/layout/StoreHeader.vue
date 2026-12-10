@@ -120,10 +120,23 @@ watch(
           </NuxtLink>
           <NuxtLink
             class="inline-flex items-center gap-1 transition hover:text-tan"
-            :to="localePath('/shop')"
+            :to="localePath('/collections')"
+            data-testid="nav-collections"
           >
             {{ t('nav.collections') }}
             <AppIcon name="chevron-down" :size="16" class-name="opacity-60" />
+          </NuxtLink>
+          <NuxtLink
+            class="inline-flex items-center gap-1 transition hover:text-tan"
+            :to="localePath('/about')"
+          >
+            {{ t('nav.about') }}
+          </NuxtLink>
+          <NuxtLink
+            class="inline-flex items-center gap-1 transition hover:text-tan"
+            :to="localePath('/contact')"
+          >
+            {{ t('nav.contact') }}
           </NuxtLink>
         </nav>
 
@@ -214,9 +227,13 @@ watch(
     </header>
 
     <AppDrawer v-model="mobileOpen" :title="'Nexa'" side="start">
-      <nav class="space-y-4 text-sm">
+      <nav class="space-y-4 text-sm" data-testid="mobile-nav">
         <NuxtLink class="block" :to="localePath('/')" @click="mobileOpen = false">{{ t('nav.home') }}</NuxtLink>
         <NuxtLink class="block" :to="localePath('/shop')" @click="mobileOpen = false">{{ t('nav.shop') }}</NuxtLink>
+        <NuxtLink class="block" :to="localePath('/collections')" @click="mobileOpen = false">{{ t('nav.collections') }}</NuxtLink>
+        <NuxtLink class="block" :to="localePath('/about')" @click="mobileOpen = false">{{ t('nav.about') }}</NuxtLink>
+        <NuxtLink class="block" :to="localePath('/contact')" @click="mobileOpen = false">{{ t('nav.contact') }}</NuxtLink>
+        <NuxtLink class="block" :to="localePath('/faq')" @click="mobileOpen = false">{{ t('footer.faq') }}</NuxtLink>
         <NuxtLink class="block" :to="localePath('/account')" @click="mobileOpen = false">{{ t('nav.account') }}</NuxtLink>
         <NuxtLink
           v-if="authStore.isAdmin"

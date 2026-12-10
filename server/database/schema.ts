@@ -547,6 +547,22 @@ export const newsletterSubscribers = sqliteTable(
   (table) => [uniqueIndex('newsletter_email_uidx').on(table.email)]
 )
 
+export const contactMessages = sqliteTable(
+  'contact_messages',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    email: text('email').notNull(),
+    subject: text('subject').notNull(),
+    message: text('message').notNull(),
+    locale: text('locale').notNull().default('en'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`)
+  },
+  (table) => [index('contact_messages_created_idx').on(table.createdAt)]
+)
+
 export type User = typeof users.$inferSelect
 export type NewUser = typeof users.$inferInsert
 export type Product = typeof products.$inferSelect

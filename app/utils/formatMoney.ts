@@ -24,6 +24,7 @@ export function buildProductQuery(params: {
   page?: number
   pageSize?: number
   q?: string
+  category?: string
   categoryId?: string
   sort?: string
   minPrice?: number
@@ -38,6 +39,7 @@ export function buildProductQuery(params: {
   if (params.page) query.page = params.page
   if (params.pageSize) query.pageSize = params.pageSize
   if (params.q) query.q = params.q
+  if (params.category) query.category = params.category
   if (params.categoryId) query.categoryId = params.categoryId
   if (params.sort) query.sort = params.sort
   if (params.minPrice !== undefined) query.minPrice = params.minPrice

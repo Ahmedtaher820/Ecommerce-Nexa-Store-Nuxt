@@ -99,6 +99,38 @@ These accounts come from `scripts/seed.ts` / `npm run db:seed`. They are for **l
 
 Customers use the same `/login` flow, then `/account` — they receive **403** on `/admin` and admin APIs.
 
+## Deploy on Vercel
+
+Nuxt/Nitro auto-detects the Vercel preset. **Do not use the local `data/` SQLite file on Vercel** — serverless filesystems are ephemeral. Use Turso (hosted libsql) instead. Local default remains `file:./data/nexa.db`.
+
+### Exact environment variables (Vercel project → Settings → Environment Variables)
+
+| Variable | Required | Example / notes |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | `libsql://your-db-name-your-org.turso.io` |
+| `TURSO_AUTH_TOKEN` | Yes (remote) | Turso DB auth token (never commit) |
+| `NUXT_SESSION_PASSWORD` | Yes | Random string ≥ 32 characters |
+| `NUXT_SESSION_COOKIE_SECURE` | Yes (prod) | `true` behind HTTPS |
+| `NUXT_PUBLIC_SITE_URL` | Yes | `https://your-app.vercel.app` (or custom domain) |
+| `NUXT_PUBLIC_APP_NAME` | Optional | Defaults to `Nexa Store` |
+
+`DATABASE_AUTH_TOKEN` is accepted as an alias for `TURSO_AUTH_TOKEN`.
+
+### One-time Turso schema + seed (run locally against Turso)
+
+```bash
+# In .env (not committed):
+# DATABASE_URL=libsql://your-db-name-your-org.turso.io
+# TURSO_AUTH_TOKEN=...
+
+npm run db:migrate   # drizzle-kit push → Turso
+npm run db:seed      # reset (SQL wipe) + push + seed against Turso
+```
+
+Or push schema only: `npx drizzle-kit push`. Then deploy the GitHub repo on Vercel with the env vars above. Seed passwords are demo-only — change them before a public launch.
+
+Runtime note: `server/database/client.ts` opens a remote client when `DATABASE_URL` starts with `libsql://` or `https://`; otherwise it uses the local file DB and never relies on writing `data/` on Vercel.
+
 ## Scripts
 
 | Script | Purpose |
@@ -106,7 +138,8 @@ Customers use the same `/login` flow, then `/account` — they receive **403** o
 | `npm run dev` | Nuxt dev server |
 | `npm run build` | Production build → `.output` |
 | `npm run preview` | Serve production build |
-| `npm run db:seed` | Reset SQLite, push schema, seed catalog/users |
+| `npm run db:seed` | Reset DB, push schema, seed catalog/users (file or Turso via env) |
+| `npm run db:migrate` | Push Drizzle schema (`drizzle-kit push`) |
 | `npm run test` | Vitest unit + API tests |
 | `npm run test:e2e` | Playwright E2E (expects server on `PLAYWRIGHT_BASE_URL`) |
 | `npm run test:e2e:install` | Install Chromium into `PLAYWRIGHT_BROWSERS_PATH` |
