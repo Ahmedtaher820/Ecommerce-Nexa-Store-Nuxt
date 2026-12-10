@@ -20,6 +20,14 @@ npm-debug.log*
 # Database
 data/*.db
 data/*.db-*
+data/*.txt
+data/*-body.json
+data/*-login.json
+data/cart-add.json
+data/coupon-body.json
+data/customer-login.json
+data/login-body.json
+data/smoke-*
 *.db
 *.db-journal
 *.db-shm

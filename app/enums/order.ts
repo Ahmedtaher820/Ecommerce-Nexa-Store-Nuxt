@@ -1,10 +1,12 @@
 export enum OrderStatus {
   Pending = 'pending',
+  Confirmed = 'confirmed',
   Paid = 'paid',
   Processing = 'processing',
   Shipped = 'shipped',
   Delivered = 'delivered',
-  Cancelled = 'cancelled'
+  Cancelled = 'cancelled',
+  Refunded = 'refunded'
 }
 
 export enum PaymentStatus {
@@ -13,4 +15,9 @@ export enum PaymentStatus {
   Paid = 'paid',
   Failed = 'failed',
   Refunded = 'refunded'
+}
+
+export enum PaymentProvider {
+  SimulatedCard = 'simulated_card',
+  SimulatedCod = 'simulated_cod'
 }

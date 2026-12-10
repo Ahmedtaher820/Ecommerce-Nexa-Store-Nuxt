@@ -14,7 +14,7 @@ export default defineNuxtRouteMiddleware(() => {
   }
 
   const role = authStore.getUser?.role || (user.value as AuthUser | null)?.role
-  if (role !== 'admin') {
+  if (role !== 'admin' && role !== 'super_admin') {
     return navigateTo('/')
   }
 })

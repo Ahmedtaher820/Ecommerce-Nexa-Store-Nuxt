@@ -43,7 +43,11 @@ onMounted(load)
           :value="String(row.status)"
           @change="setStatus(String(row.id), ($event.target as HTMLSelectElement).value)"
         >
-          <option v-for="status in ['pending','paid','processing','shipped','delivered','cancelled']" :key="status" :value="status">{{ status }}</option>
+          <option
+            v-for="status in ['pending','confirmed','paid','processing','shipped','delivered','cancelled','refunded']"
+            :key="status"
+            :value="status"
+          >{{ status }}</option>
         </select>
       </template>
     </AdminTable>

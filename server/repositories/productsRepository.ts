@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, gte, like, lte, ne, or, sql } from 'drizzle-
 import { useDb } from '../database/client'
 import {
   productImages,
+  productSpecifications,
   productVariants,
   products,
   type Product
@@ -17,6 +18,15 @@ import { buildPaginationMeta, normalizePagination, type Paginated } from '../uti
 export type ProductWithRelations = Product & {
   images: (typeof productImages.$inferSelect)[]
   variants: (typeof productVariants.$inferSelect)[]
+  specifications?: Array<{
+    id: string
+    productId: string
+    keyEn: string
+    keyAr: string
+    valueEn: string
+    valueAr: string
+    sortOrder: number
+  }>
 }
 
 function sortClause(sort: ProductListQuery['sort']) {
@@ -114,7 +124,12 @@ export const productsRepository = {
       .select()
       .from(productVariants)
       .where(eq(productVariants.productId, product.id))
-    return { ...product, images, variants }
+    const specifications = await db
+      .select()
+      .from(productSpecifications)
+      .where(eq(productSpecifications.productId, product.id))
+      .orderBy(asc(productSpecifications.sortOrder))
+    return { ...product, images, variants, specifications }
   },
 
   async findById(id: string): Promise<ProductWithRelations | undefined> {
@@ -130,7 +145,12 @@ export const productsRepository = {
       .select()
       .from(productVariants)
       .where(eq(productVariants.productId, product.id))
-    return { ...product, images, variants }
+    const specifications = await db
+      .select()
+      .from(productSpecifications)
+      .where(eq(productSpecifications.productId, product.id))
+      .orderBy(asc(productSpecifications.sortOrder))
+    return { ...product, images, variants, specifications }
   },
 
   async create(input: ProductCreateInput): Promise<ProductWithRelations> {

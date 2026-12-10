@@ -1,6 +1,6 @@
 import { and, count, desc, eq } from 'drizzle-orm'
 import { useDb } from '../database/client'
-import { orderItems, orders, type Order } from '../database/schema'
+import { orderItems, orders, payments, type Order } from '../database/schema'
 import type { CheckoutInput, OrderListQuery } from '../validation/order'
 import { createId } from '../utils/id'
 import { buildPaginationMeta, normalizePagination, type Paginated } from '../utils/pagination'
@@ -84,21 +84,28 @@ export const ordersRepository = {
   }) {
     const db = useDb()
     const id = createId()
+    const orderNumber = `NX-${Date.now().toString(36).toUpperCase()}-${id.slice(0, 4).toUpperCase()}`
+    const paymentStatus =
+      params.checkout.paymentMethod === 'simulated_cod' ? 'pending' : 'paid'
+    const orderStatus = paymentStatus === 'paid' ? 'confirmed' : 'pending'
+
     const [order] = await db
       .insert(orders)
       .values({
         id,
+        orderNumber,
         userId: params.userId,
-        status: 'paid',
+        status: orderStatus,
         subtotal: params.totals.subtotal,
         discountTotal: params.totals.discountTotal,
         shippingTotal: params.totals.shippingTotal,
         taxTotal: params.totals.taxTotal,
         grandTotal: params.totals.grandTotal,
         paymentMethod: params.checkout.paymentMethod,
-        paymentStatus: 'paid',
+        paymentStatus,
         shippingMethod: params.checkout.shippingMethod,
         shippingAddressJson: params.shippingAddressJson,
+        couponCode: params.checkout.couponCode || null,
         notes: params.checkout.notes || null
       })
       .returning()
@@ -119,6 +126,17 @@ export const ordersRepository = {
         lineTotal: item.lineTotal
       })
     }
+
+    await db.insert(payments).values({
+      id: createId(),
+      orderId: id,
+      provider: params.checkout.paymentMethod,
+      amount: params.totals.grandTotal,
+      currency: 'USD',
+      status: paymentStatus,
+      reference: `SIM-${orderNumber}`,
+      simulated: true
+    })
 
     return this.findById(id)
   },

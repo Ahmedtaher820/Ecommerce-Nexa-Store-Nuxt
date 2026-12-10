@@ -12,26 +12,38 @@ export const addressSnapshotSchema = z.object({
   country: z.string().min(2).max(2).default('SA')
 })
 
-export const checkoutSchema = z.object({
-  addressId: z.string().uuid().optional(),
-  shippingAddress: addressSnapshotSchema.optional(),
-  shippingMethod: z.enum(['standard', 'express']).default('standard'),
-  paymentMethod: z.enum(['simulated_card', 'simulated_cod']).default('simulated_card'),
-  couponCode: z.string().max(40).optional(),
-  notes: z.string().max(500).optional()
-}).refine((data) => Boolean(data.addressId || data.shippingAddress), {
-  message: 'Either addressId or shippingAddress is required'
-})
+export const checkoutSchema = z
+  .object({
+    addressId: z.string().uuid().optional(),
+    shippingAddress: addressSnapshotSchema.optional(),
+    shippingMethod: z.enum(['standard', 'express']).default('standard'),
+    paymentMethod: z.enum(['simulated_card', 'simulated_cod']).default('simulated_card'),
+    couponCode: z.string().max(40).optional(),
+    notes: z.string().max(500).optional(),
+    idempotencyKey: z.string().uuid().optional()
+  })
+  .refine((data) => Boolean(data.addressId || data.shippingAddress), {
+    message: 'Either addressId or shippingAddress is required'
+  })
+
+const orderStatusEnum = z.enum([
+  'pending',
+  'confirmed',
+  'paid',
+  'processing',
+  'shipped',
+  'delivered',
+  'cancelled',
+  'refunded'
+])
 
 export const orderListQuerySchema = paginationSchema.extend({
-  status: z
-    .enum(['pending', 'paid', 'processing', 'shipped', 'delivered', 'cancelled'])
-    .optional(),
+  status: orderStatusEnum.optional(),
   userId: z.string().uuid().optional()
 })
 
 export const orderStatusUpdateSchema = z.object({
-  status: z.enum(['pending', 'paid', 'processing', 'shipped', 'delivered', 'cancelled'])
+  status: orderStatusEnum
 })
 
 export type CheckoutInput = z.infer<typeof checkoutSchema>

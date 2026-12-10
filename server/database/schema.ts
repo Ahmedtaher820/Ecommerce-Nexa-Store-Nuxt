@@ -1,6 +1,59 @@
 import { sql } from 'drizzle-orm'
 import { sqliteTable, text, integer, real, index, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
+/**
+ * @description Roles for RBAC (Super Admin / Admin / Customer)
+ */
+export const roles = sqliteTable(
+  'roles',
+  {
+    id: text('id').primaryKey(),
+    slug: text('slug', { enum: ['super_admin', 'admin', 'customer'] }).notNull(),
+    nameEn: text('name_en').notNull(),
+    nameAr: text('name_ar').notNull(),
+    descriptionEn: text('description_en'),
+    descriptionAr: text('description_ar'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`)
+  },
+  (table) => [uniqueIndex('roles_slug_uidx').on(table.slug)]
+)
+
+/**
+ * @description Fine-grained permission keys
+ */
+export const permissions = sqliteTable(
+  'permissions',
+  {
+    id: text('id').primaryKey(),
+    key: text('key').notNull(),
+    descriptionEn: text('description_en').notNull(),
+    descriptionAr: text('description_ar').notNull()
+  },
+  (table) => [uniqueIndex('permissions_key_uidx').on(table.key)]
+)
+
+/**
+ * @description Role ↔ permission join
+ */
+export const rolePermissions = sqliteTable(
+  'role_permissions',
+  {
+    id: text('id').primaryKey(),
+    roleId: text('role_id')
+      .notNull()
+      .references(() => roles.id, { onDelete: 'cascade' }),
+    permissionId: text('permission_id')
+      .notNull()
+      .references(() => permissions.id, { onDelete: 'cascade' })
+  },
+  (table) => [
+    uniqueIndex('role_permissions_uidx').on(table.roleId, table.permissionId),
+    index('role_permissions_role_idx').on(table.roleId)
+  ]
+)
+
 export const users = sqliteTable(
   'users',
   {
@@ -8,10 +61,13 @@ export const users = sqliteTable(
     email: text('email').notNull(),
     passwordHash: text('password_hash').notNull(),
     fullName: text('full_name').notNull(),
-    role: text('role', { enum: ['customer', 'admin'] })
+    /** @description Denormalized role slug for session compatibility */
+    role: text('role', { enum: ['customer', 'admin', 'super_admin'] })
       .notNull()
       .default('customer'),
+    roleId: text('role_id').references(() => roles.id),
     phone: text('phone'),
+    isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
     createdAt: integer('created_at', { mode: 'timestamp_ms' })
       .notNull()
       .default(sql`(unixepoch() * 1000)`),
@@ -51,6 +107,7 @@ export const categories = sqliteTable(
   {
     id: text('id').primaryKey(),
     slug: text('slug').notNull(),
+    parentId: text('parent_id'),
     nameEn: text('name_en').notNull(),
     nameAr: text('name_ar').notNull(),
     descriptionEn: text('description_en'),
@@ -62,7 +119,10 @@ export const categories = sqliteTable(
       .notNull()
       .default(sql`(unixepoch() * 1000)`)
   },
-  (table) => [uniqueIndex('categories_slug_uidx').on(table.slug)]
+  (table) => [
+    uniqueIndex('categories_slug_uidx').on(table.slug),
+    index('categories_parent_idx').on(table.parentId)
+  ]
 )
 
 export const products = sqliteTable(
@@ -73,6 +133,8 @@ export const products = sqliteTable(
     categoryId: text('category_id')
       .notNull()
       .references(() => categories.id),
+    brandEn: text('brand_en').notNull().default('Nexa'),
+    brandAr: text('brand_ar').notNull().default('نيكسـا'),
     nameEn: text('name_en').notNull(),
     nameAr: text('name_ar').notNull(),
     descriptionEn: text('description_en').notNull(),
@@ -82,9 +144,14 @@ export const products = sqliteTable(
     isFeatured: integer('is_featured', { mode: 'boolean' }).notNull().default(false),
     isTrending: integer('is_trending', { mode: 'boolean' }).notNull().default(false),
     isNewArrival: integer('is_new_arrival', { mode: 'boolean' }).notNull().default(true),
+    isBestSeller: integer('is_best_seller', { mode: 'boolean' }).notNull().default(false),
     isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
     averageRating: real('average_rating').notNull().default(0),
     reviewCount: integer('review_count').notNull().default(0),
+    seoTitleEn: text('seo_title_en'),
+    seoTitleAr: text('seo_title_ar'),
+    seoDescriptionEn: text('seo_description_en'),
+    seoDescriptionAr: text('seo_description_ar'),
     createdAt: integer('created_at', { mode: 'timestamp_ms' })
       .notNull()
       .default(sql`(unixepoch() * 1000)`),
@@ -134,6 +201,64 @@ export const productVariants = sqliteTable(
   (table) => [
     uniqueIndex('product_variants_sku_uidx').on(table.sku),
     index('product_variants_product_idx').on(table.productId)
+  ]
+)
+
+export const productSpecifications = sqliteTable(
+  'product_specifications',
+  {
+    id: text('id').primaryKey(),
+    productId: text('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    keyEn: text('key_en').notNull(),
+    keyAr: text('key_ar').notNull(),
+    valueEn: text('value_en').notNull(),
+    valueAr: text('value_ar').notNull(),
+    sortOrder: integer('sort_order').notNull().default(0)
+  },
+  (table) => [index('product_specs_product_idx').on(table.productId)]
+)
+
+export const inventory = sqliteTable(
+  'inventory',
+  {
+    id: text('id').primaryKey(),
+    variantId: text('variant_id')
+      .notNull()
+      .references(() => productVariants.id, { onDelete: 'cascade' }),
+    quantity: integer('quantity').notNull().default(0),
+    lowStockThreshold: integer('low_stock_threshold').notNull().default(5),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`)
+  },
+  (table) => [uniqueIndex('inventory_variant_uidx').on(table.variantId)]
+)
+
+export const inventoryMovements = sqliteTable(
+  'inventory_movements',
+  {
+    id: text('id').primaryKey(),
+    inventoryId: text('inventory_id')
+      .notNull()
+      .references(() => inventory.id, { onDelete: 'cascade' }),
+    variantId: text('variant_id')
+      .notNull()
+      .references(() => productVariants.id, { onDelete: 'cascade' }),
+    delta: integer('delta').notNull(),
+    reason: text('reason', {
+      enum: ['seed', 'adjustment', 'sale', 'restock', 'return', 'cancel']
+    }).notNull(),
+    note: text('note'),
+    createdBy: text('created_by').references(() => users.id),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`)
+  },
+  (table) => [
+    index('inventory_movements_inventory_idx').on(table.inventoryId),
+    index('inventory_movements_variant_idx').on(table.variantId)
   ]
 )
 
@@ -190,6 +315,30 @@ export const reviewComments = sqliteTable(
       .default(sql`(unixepoch() * 1000)`)
   },
   (table) => [index('review_comments_review_idx').on(table.reviewId)]
+)
+
+export const reviewReports = sqliteTable(
+  'review_reports',
+  {
+    id: text('id').primaryKey(),
+    reviewId: text('review_id')
+      .notNull()
+      .references(() => reviews.id, { onDelete: 'cascade' }),
+    reporterId: text('reporter_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    reason: text('reason').notNull(),
+    status: text('status', { enum: ['open', 'resolved', 'dismissed'] })
+      .notNull()
+      .default('open'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`)
+  },
+  (table) => [
+    index('review_reports_review_idx').on(table.reviewId),
+    uniqueIndex('review_reports_unique_uidx').on(table.reviewId, table.reporterId)
+  ]
 )
 
 export const wishlists = sqliteTable(
@@ -249,15 +398,59 @@ export const cartItems = sqliteTable(
   (table) => [index('cart_items_cart_idx').on(table.cartId)]
 )
 
+export const shippingMethods = sqliteTable(
+  'shipping_methods',
+  {
+    id: text('id').primaryKey(),
+    code: text('code').notNull(),
+    nameEn: text('name_en').notNull(),
+    nameAr: text('name_ar').notNull(),
+    descriptionEn: text('description_en'),
+    descriptionAr: text('description_ar'),
+    price: real('price').notNull().default(0),
+    estimatedDaysMin: integer('estimated_days_min').notNull().default(3),
+    estimatedDaysMax: integer('estimated_days_max').notNull().default(7),
+    isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true)
+  },
+  (table) => [uniqueIndex('shipping_methods_code_uidx').on(table.code)]
+)
+
+export const coupons = sqliteTable(
+  'coupons',
+  {
+    id: text('id').primaryKey(),
+    code: text('code').notNull(),
+    type: text('type', { enum: ['percent', 'fixed'] }).notNull(),
+    value: real('value').notNull(),
+    minSubtotal: real('min_subtotal').default(0),
+    startsAt: integer('starts_at', { mode: 'timestamp_ms' }),
+    endsAt: integer('ends_at', { mode: 'timestamp_ms' }),
+    isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+    usageLimit: integer('usage_limit'),
+    usedCount: integer('used_count').notNull().default(0)
+  },
+  (table) => [uniqueIndex('coupons_code_uidx').on(table.code)]
+)
+
 export const orders = sqliteTable(
   'orders',
   {
     id: text('id').primaryKey(),
+    orderNumber: text('order_number').notNull(),
     userId: text('user_id')
       .notNull()
       .references(() => users.id),
     status: text('status', {
-      enum: ['pending', 'paid', 'processing', 'shipped', 'delivered', 'cancelled']
+      enum: [
+        'pending',
+        'confirmed',
+        'paid',
+        'processing',
+        'shipped',
+        'delivered',
+        'cancelled',
+        'refunded'
+      ]
     })
       .notNull()
       .default('pending'),
@@ -273,8 +466,11 @@ export const orders = sqliteTable(
     })
       .notNull()
       .default('pending'),
+    shippingMethodId: text('shipping_method_id').references(() => shippingMethods.id),
     shippingMethod: text('shipping_method').notNull().default('standard'),
     shippingAddressJson: text('shipping_address_json').notNull(),
+    couponCode: text('coupon_code'),
+    idempotencyKey: text('idempotency_key'),
     notes: text('notes'),
     createdAt: integer('created_at', { mode: 'timestamp_ms' })
       .notNull()
@@ -283,7 +479,12 @@ export const orders = sqliteTable(
       .notNull()
       .default(sql`(unixepoch() * 1000)`)
   },
-  (table) => [index('orders_user_idx').on(table.userId), index('orders_status_idx').on(table.status)]
+  (table) => [
+    uniqueIndex('orders_number_uidx').on(table.orderNumber),
+    uniqueIndex('orders_idempotency_uidx').on(table.idempotencyKey),
+    index('orders_user_idx').on(table.userId),
+    index('orders_status_idx').on(table.status)
+  ]
 )
 
 export const orderItems = sqliteTable(
@@ -307,21 +508,30 @@ export const orderItems = sqliteTable(
   (table) => [index('order_items_order_idx').on(table.orderId)]
 )
 
-export const coupons = sqliteTable(
-  'coupons',
+export const payments = sqliteTable(
+  'payments',
   {
     id: text('id').primaryKey(),
-    code: text('code').notNull(),
-    type: text('type', { enum: ['percent', 'fixed'] }).notNull(),
-    value: real('value').notNull(),
-    minSubtotal: real('min_subtotal').default(0),
-    startsAt: integer('starts_at', { mode: 'timestamp_ms' }),
-    endsAt: integer('ends_at', { mode: 'timestamp_ms' }),
-    isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
-    usageLimit: integer('usage_limit'),
-    usedCount: integer('used_count').notNull().default(0)
+    orderId: text('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    provider: text('provider', {
+      enum: ['simulated_card', 'simulated_cod']
+    }).notNull(),
+    amount: real('amount').notNull(),
+    currency: text('currency').notNull().default('USD'),
+    status: text('status', {
+      enum: ['pending', 'authorized', 'paid', 'failed', 'refunded']
+    })
+      .notNull()
+      .default('pending'),
+    reference: text('reference'),
+    simulated: integer('simulated', { mode: 'boolean' }).notNull().default(true),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`)
   },
-  (table) => [uniqueIndex('coupons_code_uidx').on(table.code)]
+  (table) => [index('payments_order_idx').on(table.orderId)]
 )
 
 export const newsletterSubscribers = sqliteTable(
@@ -343,3 +553,5 @@ export type Product = typeof products.$inferSelect
 export type Category = typeof categories.$inferSelect
 export type Order = typeof orders.$inferSelect
 export type Review = typeof reviews.$inferSelect
+export type Role = typeof roles.$inferSelect
+export type Permission = typeof permissions.$inferSelect

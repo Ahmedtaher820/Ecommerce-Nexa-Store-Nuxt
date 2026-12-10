@@ -17,7 +17,9 @@ export const useAuthStore = defineStore('authStore', () => {
   //#region Getters
   const getUser: ComputedRef<AuthUser | null> = computed(() => user.value)
   const isLoggedIn: ComputedRef<boolean> = computed(() => Boolean(user.value?.id))
-  const isAdmin: ComputedRef<boolean> = computed(() => user.value?.role === 'admin')
+  const isAdmin: ComputedRef<boolean> = computed(
+    () => user.value?.role === 'admin' || user.value?.role === 'super_admin'
+  )
   const isHydrated: ComputedRef<boolean> = computed(() => hydrated.value)
   const isLoading: ComputedRef<boolean> = computed(() => loading.value)
   //#endregion

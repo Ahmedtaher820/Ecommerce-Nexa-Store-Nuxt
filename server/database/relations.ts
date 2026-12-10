@@ -4,25 +4,64 @@ import {
   cartItems,
   carts,
   categories,
+  inventory,
+  inventoryMovements,
   orderItems,
   orders,
+  payments,
+  permissions,
   productImages,
+  productSpecifications,
   productVariants,
   products,
   reviewComments,
+  reviewReports,
   reviews,
+  rolePermissions,
+  roles,
+  shippingMethods,
   users,
   wishlists
 } from './schema'
 
-export const usersRelations = relations(users, ({ many }) => ({
+export const rolesRelations = relations(roles, ({ many }) => ({
+  permissions: many(rolePermissions),
+  users: many(users)
+}))
+
+export const permissionsRelations = relations(permissions, ({ many }) => ({
+  roles: many(rolePermissions)
+}))
+
+export const rolePermissionsRelations = relations(rolePermissions, ({ one }) => ({
+  role: one(roles, {
+    fields: [rolePermissions.roleId],
+    references: [roles.id]
+  }),
+  permission: one(permissions, {
+    fields: [rolePermissions.permissionId],
+    references: [permissions.id]
+  })
+}))
+
+export const usersRelations = relations(users, ({ one, many }) => ({
+  roleRef: one(roles, {
+    fields: [users.roleId],
+    references: [roles.id]
+  }),
   addresses: many(addresses),
   reviews: many(reviews),
   wishlists: many(wishlists),
   orders: many(orders)
 }))
 
-export const categoriesRelations = relations(categories, ({ many }) => ({
+export const categoriesRelations = relations(categories, ({ one, many }) => ({
+  parent: one(categories, {
+    fields: [categories.parentId],
+    references: [categories.id],
+    relationName: 'category_parent'
+  }),
+  children: many(categories, { relationName: 'category_parent' }),
   products: many(products)
 }))
 
@@ -33,6 +72,7 @@ export const productsRelations = relations(products, ({ one, many }) => ({
   }),
   images: many(productImages),
   variants: many(productVariants),
+  specifications: many(productSpecifications),
   reviews: many(reviews),
   wishlists: many(wishlists)
 }))
@@ -48,6 +88,40 @@ export const productVariantsRelations = relations(productVariants, ({ one }) => 
   product: one(products, {
     fields: [productVariants.productId],
     references: [products.id]
+  }),
+  inventoryRow: one(inventory, {
+    fields: [productVariants.id],
+    references: [inventory.variantId]
+  })
+}))
+
+export const productSpecificationsRelations = relations(productSpecifications, ({ one }) => ({
+  product: one(products, {
+    fields: [productSpecifications.productId],
+    references: [products.id]
+  })
+}))
+
+export const inventoryRelations = relations(inventory, ({ one, many }) => ({
+  variant: one(productVariants, {
+    fields: [inventory.variantId],
+    references: [productVariants.id]
+  }),
+  movements: many(inventoryMovements)
+}))
+
+export const inventoryMovementsRelations = relations(inventoryMovements, ({ one }) => ({
+  inventory: one(inventory, {
+    fields: [inventoryMovements.inventoryId],
+    references: [inventory.id]
+  }),
+  variant: one(productVariants, {
+    fields: [inventoryMovements.variantId],
+    references: [productVariants.id]
+  }),
+  createdByUser: one(users, {
+    fields: [inventoryMovements.createdBy],
+    references: [users.id]
   })
 }))
 
@@ -60,7 +134,8 @@ export const reviewsRelations = relations(reviews, ({ one, many }) => ({
     fields: [reviews.userId],
     references: [users.id]
   }),
-  comments: many(reviewComments)
+  comments: many(reviewComments),
+  reports: many(reviewReports)
 }))
 
 export const reviewCommentsRelations = relations(reviewComments, ({ one }) => ({
@@ -70,6 +145,17 @@ export const reviewCommentsRelations = relations(reviewComments, ({ one }) => ({
   }),
   user: one(users, {
     fields: [reviewComments.userId],
+    references: [users.id]
+  })
+}))
+
+export const reviewReportsRelations = relations(reviewReports, ({ one }) => ({
+  review: one(reviews, {
+    fields: [reviewReports.reviewId],
+    references: [reviews.id]
+  }),
+  reporter: one(users, {
+    fields: [reviewReports.reporterId],
     references: [users.id]
   })
 }))
@@ -108,7 +194,15 @@ export const cartItemsRelations = relations(cartItems, ({ one }) => ({
   product: one(products, {
     fields: [cartItems.productId],
     references: [products.id]
+  }),
+  variant: one(productVariants, {
+    fields: [cartItems.variantId],
+    references: [productVariants.id]
   })
+}))
+
+export const shippingMethodsRelations = relations(shippingMethods, ({ many }) => ({
+  orders: many(orders)
 }))
 
 export const ordersRelations = relations(orders, ({ one, many }) => ({
@@ -116,7 +210,12 @@ export const ordersRelations = relations(orders, ({ one, many }) => ({
     fields: [orders.userId],
     references: [users.id]
   }),
-  items: many(orderItems)
+  shippingMethodRef: one(shippingMethods, {
+    fields: [orders.shippingMethodId],
+    references: [shippingMethods.id]
+  }),
+  items: many(orderItems),
+  payments: many(payments)
 }))
 
 export const orderItemsRelations = relations(orderItems, ({ one }) => ({
@@ -127,5 +226,12 @@ export const orderItemsRelations = relations(orderItems, ({ one }) => ({
   product: one(products, {
     fields: [orderItems.productId],
     references: [products.id]
+  })
+}))
+
+export const paymentsRelations = relations(payments, ({ one }) => ({
+  order: one(orders, {
+    fields: [payments.orderId],
+    references: [orders.id]
   })
 }))

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { resolve } from 'node:path'
 import { mkdirSync, existsSync, unlinkSync } from 'node:fs'
-import { createClient } from '@libsql/client'
+import { execSync } from 'node:child_process'
 import { closeDb, useDb } from '../../server/database/client'
 import { authService } from '../../server/services/authService'
 
@@ -15,29 +15,19 @@ function resetDbFile() {
 }
 
 describe('authService', () => {
-  beforeAll(async () => {
+  beforeAll(() => {
     mkdirSync(resolve(process.cwd(), 'data'), { recursive: true })
     resetDbFile()
     process.env.DATABASE_URL = `file:${dbFile}`
     closeDb()
-
-    const client = createClient({ url: `file:${dbFile}` })
-    await client.execute(`
-      CREATE TABLE IF NOT EXISTS users (
-        id TEXT PRIMARY KEY,
-        email TEXT NOT NULL UNIQUE,
-        password_hash TEXT NOT NULL,
-        full_name TEXT NOT NULL,
-        role TEXT NOT NULL DEFAULT 'customer',
-        phone TEXT,
-        created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
-        updated_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
-      );
-    `)
-    client.close()
+    execSync('npx drizzle-kit push --force', {
+      cwd: process.cwd(),
+      env: { ...process.env, DATABASE_URL: `file:${dbFile}` },
+      stdio: 'pipe'
+    })
     closeDb()
     useDb()
-  })
+  }, 60_000)
 
   it('registers and logs in a customer', async () => {
     const registered = await authService.register({
