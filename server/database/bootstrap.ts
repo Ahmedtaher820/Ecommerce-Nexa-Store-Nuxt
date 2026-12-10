@@ -1,5 +1,5 @@
 /**
- * @description Idempotent schema + seed bootstrap for cold serverless starts (Turso/Vercel)
+ * @description Non-blocking schema ensure + one-time background seed for Turso/Vercel
  */
 /***************************************
  **** Section Module Documentation ****
@@ -7,18 +7,20 @@
 //#region Documentation
 //#endregion
 
-import { count, sql } from 'drizzle-orm'
+import { count } from 'drizzle-orm'
 import type { Client } from '@libsql/client'
-import { products, users } from './schema'
+import { products } from './schema'
 import { INIT_SCHEMA_STATEMENTS } from './schemaSql'
 import { seedDatabase } from './seedCatalog'
 import { closeDb, useDb } from './client'
 import { createAppLibsqlClient, isRemoteDatabaseUrl } from './connection'
 
-let bootstrapPromise: Promise<{ status: string }> | null = null
+let schemaPromise: Promise<void> | null = null
+let seedPromise: Promise<{ status: string }> | null = null
+let seedStarted = false
 
 /**
- * @description Auto schema/seed only on Vercel/Turso (never interfere with local Vitest file DBs)
+ * @description Auto bootstrap only on Vercel/Turso (never interfere with local Vitest file DBs)
  * @returns {boolean}
  */
 export function shouldAutoBootstrap(): boolean {
@@ -29,7 +31,7 @@ export function shouldAutoBootstrap(): boolean {
 }
 
 /**
- * @description Make CREATE statements safe to re-run on an existing Turso DB
+ * @description Make CREATE statements safe to re-run
  * @param {string} statement
  * @returns {string}
  */
@@ -41,134 +43,235 @@ function toIdempotentDdl(statement: string): string {
 }
 
 /**
- * @description Apply embedded schema DDL (IF NOT EXISTS)
+ * @description Apply embedded schema DDL without wiping any data
  * @param {Client} client
  * @returns {Promise<void>}
  */
 async function ensureSchema(client: Client): Promise<void> {
-  await client.execute('PRAGMA foreign_keys = OFF')
+  // Prefer OFF so CREATE order from drizzle dump is safe; ignore if remote rejects PRAGMA
   try {
-    for (const statement of INIT_SCHEMA_STATEMENTS) {
-      const ddl = toIdempotentDdl(statement)
+    await client.execute('PRAGMA foreign_keys = OFF')
+  } catch {
+    /* Turso may ignore */
+  }
+
+  const ddlStatements = INIT_SCHEMA_STATEMENTS.map(toIdempotentDdl)
+  ddlStatements.push(
+    `CREATE TABLE IF NOT EXISTS nexa_meta (
+      key TEXT PRIMARY KEY NOT NULL,
+      value TEXT NOT NULL,
+      updated_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
+    )`
+  )
+
+  // Batch round-trips to Turso (64 sequential executes from a US region was ~10s+)
+  try {
+    await client.batch(
+      ddlStatements.map((sql) => ({ sql })),
+      'write'
+    )
+  } catch (batchError: unknown) {
+    // Fallback: run one-by-one so IF NOT EXISTS / already-exists is recoverable
+    for (const ddl of ddlStatements) {
       try {
         await client.execute(ddl)
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : String(error)
-        // Ignore duplicate-index races; rethrow unexpected errors
         if (!/already exists|duplicate/i.test(message)) {
-          throw error
+          const batchMsg = batchError instanceof Error ? batchError.message : String(batchError)
+          throw new Error(`Schema DDL failed: ${message} (batch: ${batchMsg})\nSQL: ${ddl.slice(0, 180)}`)
         }
       }
     }
-  } finally {
-    await client.execute('PRAGMA foreign_keys = ON')
   }
-}
 
-/**
- * @description Detect whether catalog rows already exist
- * @returns {Promise<{ products: number, users: number } | null>}
- */
-async function readCatalogCounts(): Promise<{ products: number; users: number } | null> {
   try {
-    const db = useDb()
-    const [productRow] = await db.select({ value: count() }).from(products)
-    const [userRow] = await db.select({ value: count() }).from(users)
-    return {
-      products: Number(productRow?.value ?? 0),
-      users: Number(userRow?.value ?? 0)
-    }
+    await client.execute('PRAGMA foreign_keys = ON')
   } catch {
-    return null
+    /* ignore */
   }
 }
 
 /**
- * @description Ensure schema exists and seed once when the catalog is empty (never overwrites)
- * @returns {Promise<{ status: string }>}
+ * @description Ensure schema exists (idempotent, never drops tables). Safe to await on requests.
+ * @returns {Promise<void>}
  */
-export async function ensureDatabaseReady(): Promise<{ status: string }> {
-  if (!shouldAutoBootstrap()) {
-    return { status: 'skipped-local' }
-  }
-  if (!bootstrapPromise) {
-    bootstrapPromise = (async () => {
+export async function ensureSchemaReady(): Promise<void> {
+  if (!shouldAutoBootstrap()) return
+  if (!schemaPromise) {
+    schemaPromise = (async () => {
       const client = createAppLibsqlClient()
       try {
         await ensureSchema(client)
       } finally {
         client.close()
       }
-
-      // Reset singleton so Drizzle reconnects after DDL
       closeDb()
-
-      const counts = await readCatalogCounts()
-      if (!counts) {
-        // Schema apply may still be racing; try one more DDL pass then recount
-        const retryClient = createAppLibsqlClient()
-        try {
-          await ensureSchema(retryClient)
-        } finally {
-          retryClient.close()
-        }
-        closeDb()
-      }
-
-      const after = (await readCatalogCounts()) || { products: 0, users: 0 }
-      if (after.products > 0) {
-        // Populated catalog — never overwrite
-        return { status: 'ready-existing-catalog' }
-      }
-
-      // Empty catalog (including failed/partial cold-start seed): wipe then seed once
-      const wipeClient = createAppLibsqlClient()
-      try {
-        await wipeClient.execute('PRAGMA foreign_keys = OFF')
-        const tables = await wipeClient.execute(
-          `SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'`
-        )
-        for (const row of tables.rows) {
-          const name = String((row as Record<string, unknown>).name ?? row[0] ?? '')
-          if (!name) continue
-          await wipeClient.execute(`DROP TABLE IF EXISTS "${name.replace(/"/g, '""')}"`)
-        }
-        await wipeClient.execute('PRAGMA foreign_keys = ON')
-      } finally {
-        wipeClient.close()
-      }
-
-      closeDb()
-      const schemaClient = createAppLibsqlClient()
-      try {
-        await ensureSchema(schemaClient)
-      } finally {
-        schemaClient.close()
-      }
-      closeDb()
-
-      const db = useDb()
-      await seedDatabase(db)
-      return { status: 'seeded' }
     })().catch((error: unknown) => {
-      // Allow a later request to retry if this isolate failed mid-bootstrap
-      bootstrapPromise = null
+      schemaPromise = null
       throw error
     })
   }
-  return bootstrapPromise
+  await schemaPromise
 }
 
 /**
- * @description Lightweight health probe used by /api/health
- * @returns {Promise<{ ok: boolean, products: number }>}
+ * @description Read product count; null if table still missing
+ * @returns {Promise<number | null>}
  */
-export async function probeCatalog(): Promise<{ ok: boolean; products: number; detail?: string }> {
+async function readProductCount(): Promise<number | null> {
   try {
-    await ensureDatabaseReady()
     const db = useDb()
-    const [row] = await db.select({ value: sql<number>`count(*)` }).from(products)
-    return { ok: true, products: Number(row?.value ?? 0) }
+    const [row] = await db.select({ value: count() }).from(products)
+    return Number(row?.value ?? 0)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * @description Read nexa_meta value
+ * @param {Client} client
+ * @param {string} key
+ * @returns {Promise<string | null>}
+ */
+async function getMeta(client: Client, key: string): Promise<string | null> {
+  try {
+    const result = await client.execute({
+      sql: 'SELECT value FROM nexa_meta WHERE key = ?',
+      args: [key]
+    })
+    const row = result.rows[0] as Record<string, unknown> | undefined
+    if (!row) return null
+    return String(row.value ?? row[0] ?? '') || null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * @description Upsert nexa_meta value
+ * @param {Client} client
+ * @param {string} key
+ * @param {string} value
+ * @returns {Promise<void>}
+ */
+async function setMeta(client: Client, key: string, value: string): Promise<void> {
+  await client.execute({
+    sql: `INSERT INTO nexa_meta (key, value, updated_at) VALUES (?, ?, ?)
+          ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    args: [key, value, Date.now()]
+  })
+}
+
+/**
+ * @description Run catalog seed once in the background — never blocks HTTP handlers
+ * @returns {Promise<{ status: string }>}
+ */
+export async function startBackgroundSeedIfNeeded(): Promise<{ status: string }> {
+  if (!shouldAutoBootstrap()) return { status: 'skipped-local' }
+
+  await ensureSchemaReady()
+
+  const productCount = await readProductCount()
+  if (productCount !== null && productCount > 0) {
+    return { status: 'ready-existing-catalog' }
+  }
+
+  const gateClient = createAppLibsqlClient()
+  try {
+    const seedFlag = await getMeta(gateClient, 'seed_complete')
+    if (seedFlag === '1') {
+      return { status: 'seed-marked-complete' }
+    }
+    const inProgress = await getMeta(gateClient, 'seed_in_progress')
+    if (inProgress === '1' && seedStarted) {
+      return { status: 'seed-already-running' }
+    }
+    // Stale in_progress from a killed isolate: allow retry after marking
+    await setMeta(gateClient, 'seed_in_progress', '1')
+  } finally {
+    gateClient.close()
+  }
+
+  if (seedPromise) return seedPromise
+
+  seedStarted = true
+  seedPromise = (async () => {
+    try {
+      const db = useDb()
+      await seedDatabase(db)
+      const done = createAppLibsqlClient()
+      try {
+        await setMeta(done, 'seed_complete', '1')
+        await setMeta(done, 'seed_in_progress', '0')
+      } finally {
+        done.close()
+      }
+      return { status: 'seeded' }
+    } catch (error: unknown) {
+      const fail = createAppLibsqlClient()
+      try {
+        await setMeta(fail, 'seed_in_progress', '0')
+        await setMeta(
+          fail,
+          'seed_last_error',
+          error instanceof Error ? error.message.slice(0, 500) : String(error).slice(0, 500)
+        )
+      } catch {
+        /* ignore meta write failures */
+      } finally {
+        fail.close()
+      }
+      seedPromise = null
+      seedStarted = false
+      throw error
+    }
+  })()
+
+  // Fire-and-forget for callers that only kick off seed
+  seedPromise.catch((error: unknown) => {
+    console.error('[nexa] background seed failed:', error instanceof Error ? error.message : error)
+  })
+
+  return { status: 'seed-started' }
+}
+
+/**
+ * @description Legacy name — schema only (does not seed). Safe on the request path.
+ * @returns {Promise<{ status: string }>}
+ */
+export async function ensureDatabaseReady(): Promise<{ status: string }> {
+  if (!shouldAutoBootstrap()) return { status: 'skipped-local' }
+  await ensureSchemaReady()
+  const productsCount = await readProductCount()
+  if (productsCount && productsCount > 0) return { status: 'ready-existing-catalog' }
+  // Kick seed without awaiting completion
+  void startBackgroundSeedIfNeeded()
+  return { status: 'schema-ready-seed-pending' }
+}
+
+/**
+ * @description Health probe — never waits on full seed
+ * @returns {Promise<{ ok: boolean, products: number, seed?: string, detail?: string }>}
+ */
+export async function probeCatalog(): Promise<{
+  ok: boolean
+  products: number
+  seed?: string
+  detail?: string
+}> {
+  try {
+    if (shouldAutoBootstrap()) {
+      await ensureSchemaReady()
+      void startBackgroundSeedIfNeeded()
+    }
+    const productsCount = (await readProductCount()) ?? 0
+    return {
+      ok: true,
+      products: productsCount,
+      seed: productsCount > 0 ? 'complete' : 'pending-or-empty'
+    }
   } catch (error: unknown) {
     return {
       ok: false,
@@ -176,4 +279,22 @@ export async function probeCatalog(): Promise<{ ok: boolean; products: number; d
       detail: error instanceof Error ? error.message : String(error)
     }
   }
+}
+
+/**
+ * @description Await a running/queued background seed (setup route only)
+ * @returns {Promise<{ status: string, products: number }>}
+ */
+export async function runSeedNow(): Promise<{ status: string; products: number }> {
+  await ensureSchemaReady()
+  const existing = await readProductCount()
+  if (existing && existing > 0) {
+    return { status: 'already-seeded', products: existing }
+  }
+  const started = await startBackgroundSeedIfNeeded()
+  if (seedPromise) {
+    await seedPromise
+  }
+  const productsCount = (await readProductCount()) ?? 0
+  return { status: started.status === 'seeded' || productsCount > 0 ? 'seeded' : started.status, products: productsCount }
 }

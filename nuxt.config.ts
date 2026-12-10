@@ -78,6 +78,14 @@ export default defineNuxtConfig({
   pinia: {
     storesDirs: ['./app/stores/**']
   },
+  // Region pin: vercel.json → regions: ["fra1"] (near Turso eu-central-1)
+  // Catalog API Cache-Control is set in handlers (SWR). ISR for storefront shells:
+  routeRules: {
+    '/': { isr: 60 },
+    '/ar': { isr: 60 },
+    '/api/health': { cache: false },
+    '/api/setup/**': { cache: false }
+  },
   app: {
     head: {
       title: 'Nexa Store',

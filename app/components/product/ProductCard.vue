@@ -160,7 +160,10 @@ async function onQuickAdd(): Promise<void> {
         :alt="name"
         class="aspect-[4/5] w-full object-cover transition duration-500 motion-safe:group-hover:scale-[1.04]"
         :class="secondaryImage ? 'motion-safe:group-hover:opacity-0' : ''"
+        width="480"
+        height="600"
         loading="lazy"
+        decoding="async"
         @error="($event.target as HTMLImageElement).src = '/images/products/product-01.svg'"
       >
       <img
@@ -168,7 +171,10 @@ async function onQuickAdd(): Promise<void> {
         :src="secondaryImage"
         :alt="name"
         class="pointer-events-none absolute inset-0 aspect-[4/5] h-full w-full object-cover opacity-0 transition duration-500 motion-safe:group-hover:scale-[1.04] motion-safe:group-hover:opacity-100"
+        width="480"
+        height="600"
         loading="lazy"
+        decoding="async"
         aria-hidden="true"
         @error="($event.target as HTMLImageElement).style.display = 'none'"
       >

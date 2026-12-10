@@ -12,6 +12,7 @@ import { and, desc, eq, gte } from 'drizzle-orm'
 import { useDb } from '../../database/client'
 import { reviews } from '../../database/schema'
 import { ok } from '../../utils/parse'
+import { setPublicReadCache } from '../../utils/cacheHeaders'
 
 /**
  * @description GET /api/testimonials — approved high-rated reviews for home
@@ -23,7 +24,6 @@ export async function listTestimonialsHandler(event: H3Event) {
    **** Section Functions Declaration ****
    **************************************/
   //#region Functions
-  void event
   const db = useDb()
   const rows = await db.query.reviews.findMany({
     where: and(eq(reviews.status, 'approved'), gte(reviews.rating, 4)),
@@ -35,6 +35,7 @@ export async function listTestimonialsHandler(event: H3Event) {
     }
   })
 
+  setPublicReadCache(event, 120)
   return ok(
     rows.map((row) => ({
       id: row.id,

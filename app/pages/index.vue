@@ -28,23 +28,45 @@ const { items: recentlyViewed, load: loadRecent } = useRecentlyViewed()
  **** Section Async Data Declaration ***
  **************************************/
 //#region Async Data
-const { data: homeData, pending } = await useAsyncData('home-catalog', async () => {
-  const [featuredRes, trendingRes, newRes, bestRes, categoriesRes, testimonialsRes] =
-    await Promise.all([
-      productService.list({ featured: true, pageSize: 8 }),
-      productService.list({ trending: true, pageSize: 8 }),
-      productService.list({ pageSize: 8, sort: 'newest' }),
-      productService.list({ pageSize: 8, sort: 'popularity' }),
-      productService.categories(),
-      productService.testimonials()
-    ])
-  return {
-    featured: (featuredRes.data || []) as ProductCardData[],
-    trending: (trendingRes.data || []) as ProductCardData[],
-    newArrivals: (newRes.data || []) as ProductCardData[],
-    bestSellers: (bestRes.data || []) as ProductCardData[],
-    categories: ((categoriesRes.data || []) as CategoryData[]).slice(0, 3),
-    testimonials: testimonialsRes.data || []
+type HomeTestimonial = {
+  id: string | number
+  rating?: number
+  title?: string
+  body?: string
+  authorName?: string
+}
+
+const emptyHome = {
+  featured: [] as ProductCardData[],
+  trending: [] as ProductCardData[],
+  newArrivals: [] as ProductCardData[],
+  bestSellers: [] as ProductCardData[],
+  categories: [] as CategoryData[],
+  testimonials: [] as HomeTestimonial[]
+}
+
+const { data: homeData, pending, refresh } = await useAsyncData('home-catalog', async () => {
+  try {
+    const [featuredRes, trendingRes, newRes, bestRes, categoriesRes, testimonialsRes] =
+      await Promise.all([
+        productService.list({ featured: true, pageSize: 8 }),
+        productService.list({ trending: true, pageSize: 8 }),
+        productService.list({ pageSize: 8, sort: 'newest' }),
+        productService.list({ pageSize: 8, sort: 'popularity' }),
+        productService.categories(),
+        productService.testimonials()
+      ])
+    return {
+      featured: (featuredRes.data || []) as ProductCardData[],
+      trending: (trendingRes.data || []) as ProductCardData[],
+      newArrivals: (newRes.data || []) as ProductCardData[],
+      bestSellers: (bestRes.data || []) as ProductCardData[],
+      categories: ((categoriesRes.data || []) as CategoryData[]).slice(0, 3),
+      testimonials: (testimonialsRes.data || []) as HomeTestimonial[]
+    }
+  } catch {
+    // Schema/seed may still be warming; render shell instead of failing SSR
+    return emptyHome
   }
 })
 //#endregion
@@ -95,7 +117,17 @@ async function subscribeNewsletter(): Promise<void> {
  **** Section Lifecycle Hooks  *********
  **************************************/
 //#region Lifecycle Hooks
-onMounted(() => loadRecent())
+onMounted(async () => {
+  loadRecent()
+  // If catalog was empty (background seed), retry a few times without blocking first paint
+  if (!homeData.value?.featured?.length) {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      await refresh()
+      if (homeData.value?.featured?.length) break
+    }
+  }
+})
 //#endregion
 
 /***************************************
@@ -145,6 +177,10 @@ useHead(() => ({
         :src="heroImage"
         alt=""
         class="hero-media absolute inset-0 h-full w-full object-cover opacity-90"
+        width="1920"
+        height="1080"
+        fetchpriority="high"
+        decoding="async"
         @error="($event.target as HTMLImageElement).src = '/images/hero/hero-home.svg'"
       >
       <div class="absolute inset-0 bg-gradient-to-r from-cream/95 via-cream/70 to-transparent rtl:bg-gradient-to-l" />
@@ -199,7 +235,10 @@ useHead(() => ({
             :src="category.imageUrl || '/images/categories/category-1.svg'"
             :alt="text(category as unknown as Record<string, unknown>, 'name')"
             class="h-full w-full object-cover transition duration-500 motion-safe:group-hover:scale-105"
+            width="640"
+            height="853"
             loading="lazy"
+            decoding="async"
             @error="($event.target as HTMLImageElement).src = '/images/categories/category-1.svg'"
           >
           <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-charcoal/70 to-transparent p-4 text-cream">
@@ -221,6 +260,10 @@ useHead(() => ({
           :src="offerImage"
           alt=""
           class="aspect-[4/3] w-full rounded-sm object-cover"
+          width="960"
+          height="720"
+          loading="lazy"
+          decoding="async"
           @error="($event.target as HTMLImageElement).src = '/images/banners/promo-offer.svg'"
         >
       </div>
@@ -231,6 +274,9 @@ useHead(() => ({
       <div v-if="pending" class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <AppSkeleton v-for="n in 4" :key="n" class-name="aspect-[4/5]" />
       </div>
+      <p v-else-if="!featured.length" class="text-sm text-charcoal/60">
+        {{ t('shop.empty') }}
+      </p>
       <div v-else class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <div
           v-for="(product, index) in featured.slice(0, 4)"

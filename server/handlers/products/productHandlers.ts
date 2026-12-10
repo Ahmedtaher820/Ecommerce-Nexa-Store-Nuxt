@@ -19,16 +19,19 @@ import { idParamSchema, slugParamSchema } from '../../validation/common'
 import { ok, parseBody, parseParams, parseQuery } from '../../utils/parse'
 import { PERMISSIONS } from '../../constants/permissions'
 import { requirePermission } from '../../utils/auth'
+import { setPublicReadCache } from '../../utils/cacheHeaders'
 
 export async function listProductsHandler(event: H3Event) {
   const query = parseQuery(event, productListQuerySchema)
   const result = await productsService.list(query)
+  setPublicReadCache(event, 60)
   return ok(result.items, result.meta)
 }
 
 export async function getProductBySlugHandler(event: H3Event) {
   const { slug } = parseParams(event, slugParamSchema)
   const product = await productsService.getBySlug(slug)
+  setPublicReadCache(event, 120)
   return ok(product)
 }
 

@@ -118,24 +118,31 @@ Nuxt/Nitro auto-detects the Vercel preset. **Do not use the local `data/` SQLite
 
 ### Auto bootstrap (preferred)
 
-On cold start, the server **idempotently** ensures the Turso schema exists and, **only if the products table is empty**, seeds the 64-product demo catalog. A populated catalog is never overwritten.
+On cold start the server **ensures the Turso schema** (fast) and kicks off a **background seed** only when the catalog is empty. HTTP requests are **never blocked** waiting for the full seed. A populated catalog is never overwritten.
 
-Check: `GET https://your-app.vercel.app/api/health` → `{ data: { ok: true, products: 64 } }`.
+Check: `GET https://your-app.vercel.app/api/health` → `{ data: { ok: true, products: 64, seed: "complete" } }`.
 
-### Manual Turso schema + seed (optional fallback)
+Vercel functions run in **`fra1`** (Frankfurt) via `vercel.json` to stay close to Turso `eu-central-1`.
 
-If auto-seed is skipped (e.g. function timeout on a free plan), run once locally against Turso:
+### Manual Turso schema + seed (recommended once for a fresh DB)
+
+Background seed can still lose a race on tiny serverless timeouts. Run **once** from your laptop with Turso credentials in `.env` (never commit):
 
 ```bash
-# In .env (not committed):
-# DATABASE_URL=libsql://your-db-name-your-org.turso.io
+# Required in .env:
+# DATABASE_URL=libsql://YOUR-DB-YOUR-ORG.turso.io
 # TURSO_AUTH_TOKEN=...
 
-npm run db:push:remote   # drizzle-kit push --force → Turso
-npm run db:seed:remote   # seed catalog/users against Turso (no local file wipe)
+npm run db:push:remote   # drizzle-kit push --force → Turso schema
+npm run db:seed:remote   # insert demo catalog/users (no wipe of other DBs)
 ```
 
-Or the full local reset flow pointed at Turso: `npm run db:seed` (wipes that DATABASE_URL first).
+Or trigger seed on the deployed app (uses `SETUP_SECRET` or falls back to `NUXT_SESSION_PASSWORD`):
+
+```bash
+curl -X POST "https://nexa-ecommerce-mu.vercel.app/api/setup/seed" ^
+  -H "x-setup-secret: YOUR_SETUP_SECRET_OR_SESSION_PASSWORD"
+```
 
 Seed passwords are demo-only — change them before a public launch.
 

@@ -19,15 +19,18 @@ import { idParamSchema, slugParamSchema } from '../../validation/common'
 import { ok, parseBody, parseParams, parseQuery } from '../../utils/parse'
 import { PERMISSIONS } from '../../constants/permissions'
 import { requirePermission } from '../../utils/auth'
+import { setPublicReadCache } from '../../utils/cacheHeaders'
 
 export async function listCategoriesHandler(event: H3Event) {
   const query = parseQuery(event, categoryListQuerySchema)
   const result = await categoriesService.list(query)
+  setPublicReadCache(event, 120)
   return ok(result.items, result.meta)
 }
 
 export async function getCategoryBySlugHandler(event: H3Event) {
   const { slug } = parseParams(event, slugParamSchema)
+  setPublicReadCache(event, 120)
   return ok(await categoriesService.getBySlug(slug))
 }
 

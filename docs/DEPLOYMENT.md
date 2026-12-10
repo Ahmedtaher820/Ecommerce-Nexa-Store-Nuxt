@@ -23,11 +23,9 @@ Nuxt/Nitro listens on `HOST`/`PORT` (default 3000). Put TLS termination in front
 
 Nuxt auto-detects the Vercel Nitro preset. File SQLite (`file:./data/nexa.db`) **will not persist** on serverless — use Turso.
 
-1. Create a Turso database and copy the `libsql://…` URL + auth token.
-2. Prefer **auto bootstrap**: deploy with Turso env vars; the first request creates schema and seeds if the catalog is empty (`GET /api/health`).
-3. Optional manual seed: `npm run db:push:remote` then `npm run db:seed:remote` with Turso vars in `.env`.
-4. Import the GitHub repo into Vercel.
-5. Set env vars (Production + Preview as needed):
+1. Create a Turso database (prefer **AWS eu-central-1** / Frankfurt) and copy the `libsql://…` URL + auth token.
+2. Import the GitHub repo into Vercel. Functions are pinned to **`fra1`** via `vercel.json` (near Turso EU).
+3. Set env vars (Production + Preview as needed):
 
 | Variable | Notes |
 | --- | --- |
@@ -37,8 +35,25 @@ Nuxt auto-detects the Vercel Nitro preset. File SQLite (`file:./data/nexa.db`) *
 | `NUXT_SESSION_COOKIE_SECURE` | `true` on HTTPS |
 | `NUXT_PUBLIC_SITE_URL` | Public HTTPS origin |
 | `NUXT_PUBLIC_APP_NAME` | Optional branding |
+| `SETUP_SECRET` | Optional; guards `POST /api/setup/seed` (else uses `NUXT_SESSION_PASSWORD`) |
 
-6. Deploy. Do not commit `.env` or rely on a `data/` directory at runtime on Vercel.
+4. Deploy. Schema is applied on cold start; an empty catalog seeds **in the background** (requests are never blocked waiting for seed).
+5. **Recommended once** for a fresh Turso DB (avoids serverless timeout races):
+
+```bash
+# .env must contain DATABASE_URL + TURSO_AUTH_TOKEN for the same DB as Vercel
+npm run db:push:remote
+npm run db:seed:remote
+```
+
+Or after deploy:
+
+```bash
+curl -X POST "https://YOUR-APP.vercel.app/api/setup/seed" -H "x-setup-secret: YOUR_SETUP_SECRET_OR_SESSION_PASSWORD"
+```
+
+6. Verify: `GET /api/health` → `{ data: { ok: true, products: 64, seed: "complete" } }`.
+7. Do not commit `.env` or rely on a `data/` directory at runtime on Vercel.
 
 Connection logic lives in `server/database/connection.ts` (used by `client.ts`, Drizzle config, seed/migrate/reset).
 

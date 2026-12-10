@@ -1,25 +1,34 @@
 /**
- * @description Ensure DB schema/seed before handling API/storefront requests
+ * @description Ensure schema only (never await full seed) before API/SSR handlers
  */
-import { ensureDatabaseReady, shouldAutoBootstrap } from '../database/bootstrap'
+import { ensureSchemaReady, shouldAutoBootstrap, startBackgroundSeedIfNeeded } from '../database/bootstrap'
 
 export default defineEventHandler(async (event) => {
   if (!shouldAutoBootstrap()) return
 
   const path = getRequestURL(event).pathname
-  // Skip for static-like paths; still run for API + SSR page data
-  if (path.startsWith('/_nuxt') || path.startsWith('/images') || path === '/favicon.ico') {
+  if (
+    path.startsWith('/_nuxt') ||
+    path.startsWith('/images') ||
+    path === '/favicon.ico' ||
+    path === '/favicon.svg' ||
+    path.startsWith('/icon-') ||
+    path === '/apple-touch-icon.png' ||
+    path === '/site.webmanifest'
+  ) {
     return
   }
+
   try {
-    await ensureDatabaseReady()
+    // Schema DDL is relatively fast; seed is kicked off in background and must not block
+    await ensureSchemaReady()
+    void startBackgroundSeedIfNeeded()
   } catch (error: unknown) {
-    // Let the route handler surface a clean error for API calls
-    if (path.startsWith('/api/')) {
+    if (path.startsWith('/api/') && path !== '/api/health') {
       throw createError({
         statusCode: 503,
         statusMessage: 'Database unavailable',
-        message: error instanceof Error ? error.message : 'Database bootstrap failed'
+        message: error instanceof Error ? error.message : 'Database schema bootstrap failed'
       })
     }
   }
