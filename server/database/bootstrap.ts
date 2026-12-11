@@ -9,11 +9,13 @@
 
 import { count } from 'drizzle-orm'
 import type { Client } from '@libsql/client'
+import { waitUntil } from '@vercel/functions'
 import { products } from './schema'
 import { INIT_SCHEMA_STATEMENTS } from './schemaSql'
 import { seedDatabase } from './seedCatalog'
 import { closeDb, useDb } from './client'
 import { createAppLibsqlClient, isRemoteDatabaseUrl } from './connection'
+import { wipeDatabaseViaClient } from './wipe'
 
 let schemaPromise: Promise<void> | null = null
 let seedPromise: Promise<{ status: string }> | null = null
@@ -150,6 +152,28 @@ async function getMeta(client: Client, key: string): Promise<string | null> {
 }
 
 /**
+ * @description Age of a nexa_meta row in ms (null if missing)
+ * @param {Client} client
+ * @param {string} key
+ * @returns {Promise<number | null>}
+ */
+async function getMetaAgeMs(client: Client, key: string): Promise<number | null> {
+  try {
+    const result = await client.execute({
+      sql: 'SELECT updated_at FROM nexa_meta WHERE key = ?',
+      args: [key]
+    })
+    const row = result.rows[0] as Record<string, unknown> | undefined
+    if (!row) return null
+    const updatedAt = Number(row.updated_at ?? row[0] ?? 0)
+    if (!updatedAt) return null
+    return Math.max(0, Date.now() - updatedAt)
+  } catch {
+    return null
+  }
+}
+
+/**
  * @description Upsert nexa_meta value
  * @param {Client} client
  * @param {string} key
@@ -162,6 +186,36 @@ async function setMeta(client: Client, key: string, value: string): Promise<void
           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
     args: [key, value, Date.now()]
   })
+}
+
+/**
+ * @description Keep a promise alive after the HTTP response on Vercel (best-effort)
+ * @param {Promise<unknown>} promise
+ * @returns {void}
+ */
+function keepAlive(promise: Promise<unknown>): void {
+  try {
+    waitUntil(promise)
+  } catch {
+    /* non-Vercel runtimes */
+  }
+}
+
+/**
+ * @description Wipe incomplete catalog (products=0, seed not complete) then re-apply schema
+ * @returns {Promise<void>}
+ */
+async function wipeIncompleteCatalog(): Promise<void> {
+  const client = createAppLibsqlClient()
+  try {
+    const dropped = await wipeDatabaseViaClient(client)
+    console.info(`[nexa] wiped incomplete catalog (${dropped} tables) before reseed`)
+  } finally {
+    client.close()
+  }
+  closeDb()
+  schemaPromise = null
+  await ensureSchemaReady()
 }
 
 /**
@@ -182,11 +236,17 @@ export async function startBackgroundSeedIfNeeded(): Promise<{ status: string }>
   try {
     const seedFlag = await getMeta(gateClient, 'seed_complete')
     if (seedFlag === '1') {
+      // Explicit empty catalog after a completed seed — do not wipe/reseed
       return { status: 'seed-marked-complete' }
     }
     const inProgress = await getMeta(gateClient, 'seed_in_progress')
-    if (inProgress === '1' && seedStarted) {
-      return { status: 'seed-already-running' }
+    if (inProgress === '1') {
+      if (seedStarted) return { status: 'seed-already-running' }
+      const ageMs = await getMetaAgeMs(gateClient, 'seed_in_progress')
+      // Another isolate may still be seeding — avoid wipe storms for ~2 minutes
+      if (ageMs !== null && ageMs < 120_000) {
+        return { status: 'seed-in-progress-elsewhere' }
+      }
     }
     // Stale in_progress from a killed isolate: allow retry after marking
     await setMeta(gateClient, 'seed_in_progress', '1')
@@ -194,11 +254,16 @@ export async function startBackgroundSeedIfNeeded(): Promise<{ status: string }>
     gateClient.close()
   }
 
-  if (seedPromise) return seedPromise
+  if (seedPromise) {
+    keepAlive(seedPromise)
+    return seedPromise
+  }
 
   seedStarted = true
   seedPromise = (async () => {
     try {
+      // Partial seeds (e.g. categories without products) break plain INSERT seed
+      await wipeIncompleteCatalog()
       const db = useDb()
       await seedDatabase(db)
       const done = createAppLibsqlClient()
@@ -229,7 +294,7 @@ export async function startBackgroundSeedIfNeeded(): Promise<{ status: string }>
     }
   })()
 
-  // Fire-and-forget for callers that only kick off seed
+  keepAlive(seedPromise)
   seedPromise.catch((error: unknown) => {
     console.error('[nexa] background seed failed:', error instanceof Error ? error.message : error)
   })

@@ -38,15 +38,15 @@ Nuxt auto-detects the Vercel Nitro preset. File SQLite (`file:./data/nexa.db`) *
 | `SETUP_SECRET` | Optional; guards `POST /api/setup/seed` (else uses `NUXT_SESSION_PASSWORD`) |
 
 4. Deploy. Schema is applied on cold start; an empty catalog seeds **in the background** (requests are never blocked waiting for seed).
-5. **Recommended once** for a fresh Turso DB (avoids serverless timeout races):
+5. **Required once** for a fresh or partial Turso DB (serverless seed can stall mid-way):
 
 ```bash
 # .env must contain DATABASE_URL + TURSO_AUTH_TOKEN for the same DB as Vercel
-npm run db:push:remote
+# Wipes that remote DB, pushes schema, seeds 64 products
 npm run db:seed:remote
 ```
 
-Or after deploy:
+Optional after deploy (may still hit Vercel plan time limits):
 
 ```bash
 curl -X POST "https://YOUR-APP.vercel.app/api/setup/seed" -H "x-setup-secret: YOUR_SETUP_SECRET_OR_SESSION_PASSWORD"

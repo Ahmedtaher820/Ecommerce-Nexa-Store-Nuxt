@@ -124,25 +124,27 @@ Check: `GET https://your-app.vercel.app/api/health` → `{ data: { ok: true, pro
 
 Vercel functions run in **`fra1`** (Frankfurt) via `vercel.json` to stay close to Turso `eu-central-1`.
 
-### Manual Turso schema + seed (recommended once for a fresh DB)
+### Manual Turso schema + seed (required once for a fresh / partial DB)
 
-Background seed can still lose a race on tiny serverless timeouts. Run **once** from your laptop with Turso credentials in `.env` (never commit):
+Serverless backgrounds can still be killed mid-seed (you may see categories but `products: 0`). Run **once** from your laptop with the **same** Turso credentials as Vercel in `.env` (never commit):
 
 ```bash
 # Required in .env:
 # DATABASE_URL=libsql://YOUR-DB-YOUR-ORG.turso.io
 # TURSO_AUTH_TOKEN=...
 
-npm run db:push:remote   # drizzle-kit push --force → Turso schema
-npm run db:seed:remote   # insert demo catalog/users (no wipe of other DBs)
+# Wipes that Turso DB, pushes schema, seeds 64 products (safe for empty/partial demo DBs)
+npm run db:seed:remote
 ```
 
-Or trigger seed on the deployed app (uses `SETUP_SECRET` or falls back to `NUXT_SESSION_PASSWORD`):
+Or trigger seed on the deployed app (uses `SETUP_SECRET` or falls back to `NUXT_SESSION_PASSWORD`; may still hit plan time limits):
 
 ```bash
 curl -X POST "https://nexa-ecommerce-mu.vercel.app/api/setup/seed" ^
   -H "x-setup-secret: YOUR_SETUP_SECRET_OR_SESSION_PASSWORD"
 ```
+
+Then confirm: `GET /api/health` → `products: 64`, `seed: "complete"`.
 
 Seed passwords are demo-only — change them before a public launch.
 
